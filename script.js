@@ -170,7 +170,7 @@ document.addEventListener('DOMContentLoaded', () => {
         intro: 'Mobile experiences that help people connect, return and get more from every interaction.',
         description: 'We turn a useful idea into a focused product experience, from the first screen through to a clear path for users.',
         items: ['Mobile product experiences', 'Simple, focused user flows', 'Launch-ready digital thinking'],
-        work: [['app-development.svg', 'Chichi app', 'A mobile experience that keeps people connected.'], ['graphic-design-sample.jpg', 'Product interface', 'A clear visual direction for a useful product.'], ['hero-cover.jpg', 'Digital experience', 'A simple path from interest to action.']]
+        work: [['app-development.svg', 'Chichi', 'Available on Google Play.'], ['app dev.webp', 'NBFA GROUP', 'In development.']]
       },
       design: {
         label: 'Graphics Design',
@@ -194,12 +194,13 @@ document.addEventListener('DOMContentLoaded', () => {
     else image.addEventListener('load', markPortrait, { once: true });
   });
 
+  const chichiPlayStoreUrl = 'https://play.google.com/store/apps/details?id=com.onchari.chichi&pcampaignid=web_share';
   const serviceShowcases = {
     website: { title: 'Website design', samples: [['hero-cover.jpg', 'Brand website', 'A focused digital home for a growing brand.'], ['graphic-design-sample.jpg', 'Campaign landing page', 'Clear design that supports a strong message.'], ['app-development.svg', 'Digital product', 'A considered experience built around the user.']] },
     photography: { title: 'Photography', samples: [['portrait-session.jpg', 'Portrait session', 'Images with warmth, confidence and character.'], ['event-story.jpg', 'Event coverage', 'Visual moments that keep the story moving.'], ['hero-portrait.jpg', 'Production portraits', 'People and process captured with intention.']] },
     videography: { title: 'Videography', emptyMessage: 'No videos yet.' },
     property: { title: 'Property marketing', samples: [['production-team.jpg', 'Property campaign', 'A strong visual first impression for a listing.'], ['hero-cover.jpg', 'Property promotion', 'Digital presentation designed to attract attention.'], ['event-story.jpg', 'Location story', 'Details and atmosphere brought forward clearly.']] },
-    app: { title: 'App development', samples: [['app-development.svg', 'Chichi app', 'A mobile experience that keeps people connected.'], ['graphic-design-sample.jpg', 'Product interface', 'A clear visual direction for a useful product.'], ['hero-cover.jpg', 'Digital experience', 'A simple path from interest to action.']] },
+    app: { title: 'App development', samples: [['app-development.svg', 'Chichi', 'A mobile experience that keeps your favorite people just a tap away.', chichiPlayStoreUrl], ['app dev.webp', 'NBFA GROUP', 'Our second app is currently in development.']] },
     design: { title: 'Graphics Design', emptyMessage: 'Still in development.' }
   };
 
@@ -229,7 +230,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ? '<div class="service-tiktok-embed"><blockquote class="tiktok-embed" cite="https://www.tiktok.com/@homeplugkenya" data-unique-id="homeplugkenya" data-embed-type="creator"><section><a target="_blank" rel="noopener noreferrer" href="https://www.tiktok.com/@homeplugkenya">@homeplugkenya</a></section></blockquote></div>'
       : service.emptyMessage
       ? `<p class="service-showcase-empty">${service.emptyMessage}</p>`
-      : `<div class="service-sample-grid">${service.samples.map(([image, title, copy]) => `<article><div class="service-sample-image"><img src="${assetUrl(image)}" alt="${title}" /></div><h3>${title}</h3><p>${copy}</p></article>`).join('')}</div>`;
+      : `<div class="service-sample-grid${serviceKey === 'app' ? ' app-sample-grid' : ''}">${service.samples.map(([image, title, copy, link]) => `<article><div class="service-sample-image"><img src="${assetUrl(image)}" alt="${title}" /></div><h3>${title}</h3><p>${copy}</p>${link ? `<a class="service-app-link" href="${link}" target="_blank" rel="noopener noreferrer">View on Google Play <span aria-hidden="true">↗</span></a>` : serviceKey === 'app' ? '<span class="service-app-status">In development</span>' : ''}</article>`).join('')}</div>`;
     showcase.innerHTML = `<button class="service-showcase-backdrop" type="button" aria-label="Close service showcase"></button><section class="service-showcase-dialog" role="dialog" aria-modal="true" aria-labelledby="service-showcase-title"><button class="service-showcase-close" type="button" aria-label="Close service showcase">&times;</button><span class="kicker">Explore service</span><h2 id="service-showcase-title">${service.title}</h2>${samplesHtml}${serviceKey === 'website' ? '' : '<a class="button" href="contact.html">Start a conversation</a>'}</section>`;
     document.body.appendChild(showcase);
     document.body.classList.add('showcase-open');
@@ -316,7 +317,7 @@ document.addEventListener('DOMContentLoaded', () => {
     app: {
       title: 'Chichi app',
       copy: 'A simple mobile experience that keeps your favorite people just a tap away.',
-      link: 'https://play.google.com/store/apps/details?id=com.onchari.chichi&pcampaignid=web_share',
+      link: chichiPlayStoreUrl,
       label: 'View Chichi on Google Play'
     }
   };

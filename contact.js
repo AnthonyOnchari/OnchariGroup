@@ -115,22 +115,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const signInWithGoogle = async () => {
     if (!supabaseConfigured || !supabase) {
-      setStatus(signInStatus, 'Sign-in is not available right now.', true);
+      setStatus(signInStatus, 'Sign-in is not configured for this environment. Add the Supabase URL and public anon key to .env.local, then restart the site.', true);
       return;
     }
     signInButton.disabled = true;
     setStatus(signInStatus, 'Opening Google account selection…');
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}${window.location.pathname}`,
-        queryParams: { prompt: 'select_account' }
-      }
-    });
-    if (error) {
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}${window.location.pathname}`,
+          queryParams: { prompt: 'select_account' }
+        }
+      });
+      if (error) throw error;
+    } catch (error) {
       signInButton.disabled = false;
-      changeAccountButton.disabled = false;
-      setStatus(signInStatus, `Could not sign in: ${error.message}`, true);
+      setStatus(signInStatus, `Could not sign in: ${error instanceof Error ? error.message : 'Unexpected authentication error.'}`, true);
     }
   };
 

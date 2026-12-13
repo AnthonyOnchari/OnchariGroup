@@ -2704,9 +2704,9 @@ body[data-page="about"] .site-header {
 .hero-cover .lead {
   max-width: 46ch;
   margin: 0;
-  color: rgba(255, 255, 255, 0.82);
+  color: #fff;
   font-size: 0.84rem;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.72);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
 }
 .hero-cover .hero-actions { align-items: center; margin-top: 20px; }
 .hero-cover .hero-actions .button,
@@ -2736,7 +2736,7 @@ body[data-page="about"] .site-header {
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: linear-gradient(to bottom, rgba(12, 23, 19, 0.08), rgba(12, 23, 19, 0.72));
+  background: linear-gradient(to bottom, rgba(12, 23, 19, 0) 0%, rgba(12, 23, 19, 0) 24%, rgba(12, 23, 19, 0.28) 60%, rgba(12, 23, 19, 0.92));
   content: "";
   pointer-events: none;
 }
@@ -2966,12 +2966,18 @@ body.showcase-open { overflow: hidden; }
 .service-showcase-empty { margin: 0 0 26px; padding: 30px 24px; border: 1px dashed var(--line); border-radius: 12px; background: var(--surface); color: var(--muted); text-align: center; }
 .service-tiktok-embed { width: min(100%, 720px); min-height: 250px; margin: 0 auto 26px; }
 .service-sample-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-bottom: 26px; }
+.service-sample-grid.app-sample-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 760px; margin-right: auto; margin-left: auto; }
 .service-sample-grid article { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .service-sample-image { height: 190px; overflow: hidden; background: var(--surface-soft); }
 .service-sample-image img { width: 100%; height: 100%; object-fit: cover; }
 .service-sample-grid article:nth-child(3) .service-sample-image img { object-fit: contain; padding: 10px; }
 .service-sample-grid h3 { margin: 15px 15px 5px; font-size: 1rem; }
 .service-sample-grid p { margin: 0 15px 17px; color: var(--muted); font-size: 0.82rem; }
+.service-app-link,
+.service-app-status { display: inline-flex; align-items: center; gap: 6px; margin: 0 15px 17px; font-size: 0.76rem; font-weight: 700; }
+.service-app-link { color: var(--accent-dark); text-decoration: none; }
+.service-app-link:hover { text-decoration: underline; }
+.service-app-status { padding: 5px 10px; border-radius: 999px; background: #f0f3ef; color: var(--muted); }
 
 @media (max-width: 700px) {
   .service-showcase-dialog { padding: 28px 20px 22px; }
@@ -5559,5 +5565,283 @@ body[data-page="account"] {
 
   .account-section-link {
     white-space: normal;
+  }
+}
+
+body[data-page="contact"] .contact-page {
+  display: grid;
+  min-height: calc(100svh - 82px);
+  align-items: center;
+  padding: clamp(24px, 4vw, 44px) 0;
+  background:
+    radial-gradient(ellipse at 86% 6%, rgba(211, 226, 213, 0.58), transparent 28rem),
+    linear-gradient(180deg, #f3f5f1 0%, #fbfbf9 100%);
+}
+
+body[data-page="contact"] .contact-shell {
+  width: min(calc(100% - 32px), 1080px);
+  gap: clamp(16px, 2.4vw, 24px);
+}
+
+body[data-page="contact"] .contact-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 214px;
+  align-items: center;
+  overflow: hidden;
+  padding: clamp(28px, 5vw, 48px);
+  border-radius: 22px;
+  background: linear-gradient(118deg, #173d32 0%, #17634f 100%);
+  box-shadow: 0 20px 46px rgba(24, 55, 43, 0.15);
+}
+
+body[data-page="contact"] .contact-hero::after {
+  position: absolute;
+  z-index: 0;
+  top: -190px;
+  right: -72px;
+  width: 360px;
+  height: 360px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 24px rgba(255, 255, 255, 0.045),
+    0 0 0 50px rgba(255, 255, 255, 0.035);
+  content: "";
+  pointer-events: none;
+}
+
+body[data-page="contact"] .contact-hero-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 610px;
+}
+
+body[data-page="contact"] .contact-hero .contact-eyebrow {
+  color: #dce9df;
+}
+
+body[data-page="contact"] .contact-hero .contact-eyebrow > span {
+  background: #d6eca2;
+}
+
+body[data-page="contact"] .contact-hero h1 {
+  max-width: none;
+  color: #fff;
+  font-size: clamp(2.8rem, 6vw, 4.5rem);
+  line-height: 0.98;
+}
+
+body[data-page="contact"] .contact-hero-copy > p {
+  margin-top: 12px;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: clamp(0.94rem, 1.5vw, 1.04rem);
+}
+
+body[data-page="contact"] .contact-layout {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px;
+}
+
+body[data-page="contact"] .contact-message-card,
+body[data-page="contact"] .contact-call-card {
+  display: flex;
+  min-height: 248px;
+  flex-direction: column;
+  gap: 18px;
+  padding: clamp(22px, 3vw, 30px);
+  border: 1px solid #e1e8e1;
+  border-radius: 18px;
+  box-shadow: 0 12px 32px rgba(27, 44, 34, 0.06);
+}
+
+body[data-page="contact"] .contact-message-card {
+  background: #fff;
+}
+
+body[data-page="contact"] .contact-call-card {
+  position: relative;
+  isolation: isolate;
+  justify-content: space-between;
+  overflow: hidden;
+  border-color: transparent;
+  background: linear-gradient(125deg, #173d32 0%, #17634f 100%);
+  color: #fff;
+}
+
+body[data-page="contact"] .contact-call-card::after {
+  position: absolute;
+  z-index: 0;
+  top: -105px;
+  right: -52px;
+  width: 220px;
+  height: 220px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 50%;
+  box-shadow: 0 0 0 22px rgba(255, 255, 255, 0.04);
+  content: "";
+  pointer-events: none;
+}
+
+body[data-page="contact"] .contact-call-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+body[data-page="contact"] .contact-card-heading {
+  gap: 8px;
+}
+
+body[data-page="contact"] .contact-card-heading h2 {
+  max-width: none;
+  font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+}
+
+body[data-page="contact"] .contact-message-card .contact-card-heading p,
+body[data-page="contact"] .contact-call-card .contact-card-heading p {
+  display: block;
+  margin-top: 2px;
+  color: #67766c;
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+body[data-page="contact"] .contact-call-card .contact-eyebrow {
+  color: #dce9df;
+}
+
+body[data-page="contact"] .contact-call-card .contact-card-heading h2 {
+  color: #fff;
+}
+
+body[data-page="contact"] #contact-signin-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: auto;
+}
+
+body[data-page="contact"] #contact-signin-panel[hidden],
+body[data-page="contact"] #contact-composer-panel[hidden] {
+  display: none;
+}
+
+body[data-page="contact"] .contact-message-card .google-sign-in {
+  width: 100%;
+  min-height: 50px;
+  justify-content: center;
+  border: 1px solid #dfe6df;
+  border-radius: 10px;
+  background: #fff;
+  color: #24372f;
+  font-size: 0.9rem;
+  font-weight: 700;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+}
+
+body[data-page="contact"] .contact-message-card .google-sign-in:hover {
+  transform: translateY(-1px);
+  border-color: #b8cdbb;
+  background: #f9fbf8;
+}
+
+body[data-page="contact"] .contact-message-card .google-sign-in > span {
+  color: #4285f4;
+  font-size: 1.08rem;
+  font-weight: 800;
+}
+
+body[data-page="contact"] #contact-signin-status:empty {
+  display: none;
+}
+
+body[data-page="contact"] .contact-call-link {
+  display: inline-flex;
+  width: 100%;
+  min-height: 62px;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  border-radius: 12px;
+  background: #fff;
+  color: #1d5e43;
+  font-size: clamp(1.02rem, 2.1vw, 1.3rem);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  text-decoration: none;
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+
+body[data-page="contact"] .contact-call-link:hover {
+  transform: translateY(-2px);
+  background: #f2f7f2;
+  color: #1d5e43;
+}
+
+body[data-page="contact"] .contact-call-link > svg {
+  width: 21px;
+  height: 21px;
+  flex: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+body[data-page="contact"] .contact-call-link > span:nth-child(2) {
+  flex: 1;
+  white-space: nowrap;
+}
+
+body[data-page="contact"] .contact-call-arrow {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: #eaf1e9;
+  font-size: 0.95rem;
+}
+
+@media (max-width: 760px) {
+  body[data-page="contact"] .contact-page {
+    min-height: calc(100svh - 64px);
+    padding: 24px 0 32px;
+  }
+
+  body[data-page="contact"] .contact-layout {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  body[data-page="contact"] .contact-message-card,
+  body[data-page="contact"] .contact-call-card {
+    min-height: 220px;
+  }
+}
+
+@media (max-width: 420px) {
+  body[data-page="contact"] .contact-hero {
+    min-height: 190px;
+    padding: 25px 22px;
+    border-radius: 18px;
+  }
+
+  body[data-page="contact"] .contact-hero h1 {
+    font-size: clamp(2.65rem, 12vw, 3.2rem);
+  }
+
+  body[data-page="contact"] .contact-message-card,
+  body[data-page="contact"] .contact-call-card {
+    min-height: 0;
+    padding: 22px;
+    border-radius: 16px;
   }
 }
