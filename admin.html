@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Staff Workspace | Onchari Group</title>
     <meta name="description" content="Manage Onchari Group booking requests, estimates, invoices, receipts, project messages and deliverables." />
-    <link rel="stylesheet" href="styles.css?v=footer-simplified-20261213" />
+    <link rel="stylesheet" href="styles.css?v=admin-workspace-v6-20261214" />
     <link rel="icon" type="image/png" href="assets/logo/Onchari Group Logo white bg (1).png" />
   </head>
   <body data-page="admin">
@@ -16,10 +16,10 @@
           <span>Staff console</span>
         </a>
         <nav class="console-tabs" role="tablist" aria-label="Console sections">
-          <button class="console-tab is-active" type="button" role="tab" data-panel="overview">Overview</button>
-          <button class="console-tab" type="button" role="tab" data-panel="bookings">Bookings <span id="tab-bookings-count" class="console-count" hidden></span></button>
-          <button class="console-tab" type="button" role="tab" data-panel="chats">Assistant chats <span id="tab-chats-count" class="console-count" hidden></span></button>
-          <button class="console-tab" type="button" role="tab" data-panel="contact">Contact inbox <span id="tab-contact-count" class="console-count" hidden></span></button>
+          <button id="tab-overview" class="console-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-overview" tabindex="0" data-panel="overview">Overview</button>
+          <button id="tab-bookings" class="console-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-bookings" tabindex="-1" data-panel="bookings">Bookings <span id="tab-bookings-count" class="console-count" hidden></span></button>
+          <button id="tab-chats" class="console-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-chats" tabindex="-1" data-panel="chats">Assistant chats <span id="tab-chats-count" class="console-count" hidden></span></button>
+          <button id="tab-contact" class="console-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-contact" tabindex="-1" data-panel="contact">Contact inbox <span id="tab-contact-count" class="console-count" hidden></span></button>
         </nav>
         <div class="console-links">
           <a href="index.html">View site</a>
@@ -39,8 +39,14 @@
           <section id="admin-workspace" class="admin-workspace" hidden>
             <p id="admin-status" class="form-message" role="status" aria-live="polite"></p>
 
-            <div id="panel-overview" class="console-panel">
-              <h1 class="console-title">Overview</h1>
+            <div id="panel-overview" class="console-panel" role="tabpanel" aria-labelledby="tab-overview">
+              <header class="console-overview-heading">
+                <div>
+                  <span class="console-eyebrow">Staff workspace</span>
+                  <h1 class="console-title">Overview</h1>
+                  <p>Keep bookings, customer messages, and follow-ups moving.</p>
+                </div>
+              </header>
               <div id="admin-stats" class="admin-stats"></div>
               <div class="overview-grid">
                 <section class="overview-card"><h2>Waiting for your approval</h2><div id="overview-pending"></div></section>
@@ -48,7 +54,7 @@
               </div>
             </div>
 
-            <div id="panel-bookings" class="console-panel" hidden>
+            <div id="panel-bookings" class="console-panel" role="tabpanel" aria-labelledby="tab-bookings" hidden>
             <div class="admin-toolbar">
               <h1 class="console-title">Bookings</h1>
               <button id="refresh-bookings" class="button-ghost" type="button">Refresh requests</button>
@@ -123,7 +129,7 @@
             </div>
             </div>
 
-            <div id="panel-chats" class="console-panel" hidden>
+            <div id="panel-chats" class="console-panel" role="tabpanel" aria-labelledby="tab-chats" hidden>
             <section class="admin-chat-history" aria-labelledby="chat-history-title">
               <div class="admin-toolbar">
                 <h1 id="chat-history-title" class="console-title">Assistant chats</h1>
@@ -146,7 +152,7 @@
             </section>
             </div>
 
-            <div id="panel-contact" class="console-panel" hidden>
+            <div id="panel-contact" class="console-panel" role="tabpanel" aria-labelledby="tab-contact" hidden>
               <section class="admin-contact-inbox" aria-labelledby="contact-inbox-title">
                 <div class="admin-toolbar">
                   <h1 id="contact-inbox-title" class="console-title">Contact inbox</h1>

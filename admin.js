@@ -42,6 +42,20 @@ document.addEventListener('DOMContentLoaded', () => {
     return element;
   };
 
+  const renderAccessNotice = (title, message, action) => {
+    accessNotice.replaceChildren();
+    appendText(accessNotice, 'span', 'console-eyebrow', 'Secure staff workspace');
+    appendText(accessNotice, 'h1', 'console-access-title', title);
+    appendText(accessNotice, 'p', 'console-access-copy', message);
+    if (action) {
+      const link = document.createElement('a');
+      link.className = 'button';
+      link.href = action.href;
+      link.textContent = action.label;
+      accessNotice.appendChild(link);
+    }
+  };
+
   const formatDate = (value) => value
     ? new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium' }).format(new Date(`${value.slice(0, 10)}T12:00:00`))
     : 'To be agreed';
@@ -213,9 +227,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const showPanel = (name) => {
     document.querySelectorAll('.console-panel').forEach((panel) => { panel.hidden = panel.id !== `panel-${name}`; });
-    document.querySelectorAll('.console-tab').forEach((tab) => tab.classList.toggle('is-active', tab.dataset.panel === name));
+    document.querySelectorAll('.console-tab').forEach((tab) => {
+      const selected = tab.dataset.panel === name;
+      tab.classList.toggle('is-active', selected);
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+    });
   };
-  document.querySelectorAll('.console-tab').forEach((tab) => tab.addEventListener('click', () => showPanel(tab.dataset.panel)));
+  const consoleTabs = [...document.querySelectorAll('.console-tab')];
+  consoleTabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => showPanel(tab.dataset.panel));
+    tab.addEventListener('keydown', (event) => {
+      const nextIndex = event.key === 'ArrowRight'
+        ? (index + 1) % consoleTabs.length
+        : event.key === 'ArrowLeft'
+          ? (index - 1 + consoleTabs.length) % consoleTabs.length
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? consoleTabs.length - 1
+              : -1;
+      if (nextIndex < 0) return;
+      event.preventDefault();
+      consoleTabs[nextIndex].focus();
+      showPanel(consoleTabs[nextIndex].dataset.panel);
+    });
+  });
 
   const setCount = (id, value) => {
     const badge = document.getElementById(id);
@@ -494,15 +531,28 @@ document.addEventListener('DOMContentLoaded', () => {
   const renderSession = async (currentSession) => {
     session = currentSession;
     if (!session?.user) {
+      renderAccessNotice(
+        'Staff sign-in required',
+        'Sign in with an authorized staff account to manage bookings, customer messages, and project updates.',
+        { label: 'Sign in to your account', href: 'account.html' }
+      );
       accessNotice.hidden = false;
-      accessNotice.innerHTML = 'Staff sign-in required. <a href="account.html">Sign in to your account</a>.';
       workspace.hidden = true;
       return;
     }
     const { data: profile, error } = await supabase.from('profiles').select('role').eq('id', session.user.id).maybeSingle();
-    if (error || profile?.role !== 'staff') {
+    if (error) {
+      renderAccessNotice('Could not verify staff access', `Please try again. Details: ${error.message}`);
       accessNotice.hidden = false;
-      accessNotice.textContent = 'This workspace is restricted to Onchari Group staff accounts.';
+      workspace.hidden = true;
+      return;
+    }
+    if (profile?.role !== 'staff') {
+      renderAccessNotice(
+        'Staff access only',
+        'This workspace is restricted to Onchari Group staff accounts.'
+      );
+      accessNotice.hidden = false;
       workspace.hidden = true;
       return;
     }
