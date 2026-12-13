@@ -47,19 +47,51 @@ document.addEventListener('DOMContentLoaded', () => {
   const mobileMenu = document.querySelector('.mobile-menu');
 
   if (menuToggle && mobileMenu) {
+    const menuBackdrop = document.createElement('button');
+    menuBackdrop.type = 'button';
+    menuBackdrop.className = 'mobile-menu-backdrop';
+    menuBackdrop.setAttribute('aria-label', 'Close navigation menu');
+    document.body.appendChild(menuBackdrop);
+    menuToggle.setAttribute('aria-expanded', 'false');
+    menuToggle.setAttribute('aria-controls', 'mobile-navigation');
+    mobileMenu.id = 'mobile-navigation';
+
+    const closeMobileMenu = () => {
+      mobileMenu.classList.remove('open');
+      menuBackdrop.classList.remove('open');
+      body.classList.remove('mobile-menu-open');
+      menuToggle.classList.remove('is-open');
+      menuToggle.setAttribute('aria-expanded', 'false');
+    };
+
+    const openMobileMenu = () => {
+      mobileMenu.classList.add('open');
+      menuBackdrop.classList.add('open');
+      body.classList.add('mobile-menu-open');
+      menuToggle.classList.add('is-open');
+      menuToggle.setAttribute('aria-expanded', 'true');
+    };
+
     menuToggle.addEventListener('click', () => {
-      mobileMenu.classList.toggle('open');
+      if (mobileMenu.classList.contains('open')) closeMobileMenu();
+      else openMobileMenu();
     });
+
+    menuBackdrop.addEventListener('click', closeMobileMenu);
 
     document.addEventListener('click', (event) => {
       if (!mobileMenu.classList.contains('open')) return;
       if (!mobileMenu.contains(event.target) && !menuToggle.contains(event.target)) {
-        mobileMenu.classList.remove('open');
+        closeMobileMenu();
       }
     });
 
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeMobileMenu();
+    });
+
     mobileMenu.querySelectorAll('a').forEach((link) => {
-      link.addEventListener('click', () => mobileMenu.classList.remove('open'));
+      link.addEventListener('click', closeMobileMenu);
     });
   }
 

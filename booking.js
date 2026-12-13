@@ -10,10 +10,70 @@ document.addEventListener('DOMContentLoaded', () => {
   const emailLink = document.getElementById('booking-email-link');
   const dashboardLink = document.getElementById('booking-dashboard-link');
   const accountLink = document.querySelector('.booking-account-prompt a');
+  const accountPrompt = document.querySelector('.booking-account-prompt');
+  const progressHeader = document.querySelector('.booking-progress');
+  const saveToCartButton = document.getElementById('save-to-cart');
   const submitButton = form.querySelector('button[type="submit"]');
   const preferredDate = document.getElementById('booking-date');
+  const steps = Array.from(form.querySelectorAll('[data-booking-step]'));
+  const progress = document.getElementById('booking-progress');
+  const progressLabel = document.getElementById('booking-progress-label');
+  const progressPercent = document.getElementById('booking-progress-percent');
+  const progressFill = document.getElementById('booking-progress-fill');
 
   if (!form || !bookingFields) return;
+
+  saveToCartButton.hidden = !supabaseConfigured;
+  bookingStatus.hidden = true;
+
+  const showConfirmationOnly = () => {
+    form.hidden = true;
+    progressHeader.hidden = true;
+    accountPrompt.hidden = true;
+    setStatus('');
+    confirmation.hidden = false;
+    confirmation.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
+  let activeStepIndex = 0;
+  const updateProgress = () => {
+    const stepNumber = activeStepIndex + 1;
+    const percentage = Math.round((stepNumber / steps.length) * 100);
+    progressLabel.textContent = `Step ${stepNumber} of ${steps.length}`;
+    progressPercent.textContent = `${stepNumber} / ${steps.length}`;
+    progress.setAttribute('aria-valuenow', String(percentage));
+    progressFill.style.width = `${percentage}%`;
+  };
+
+  const showStep = (nextIndex) => {
+    const currentStep = steps[activeStepIndex];
+    currentStep.hidden = true;
+    currentStep.classList.remove('is-active', 'is-entering');
+    activeStepIndex = nextIndex;
+    const nextStep = steps[activeStepIndex];
+    nextStep.hidden = false;
+    nextStep.classList.add('is-active', 'is-entering');
+    updateProgress();
+    setStatus('');
+    nextStep.querySelector('h2').focus({ preventScroll: true });
+  };
+
+  const validateStep = (step) => {
+    const invalidControl = Array.from(step.querySelectorAll('input, select, textarea'))
+      .find((control) => !control.validity.valid);
+    if (!invalidControl) return true;
+    invalidControl.reportValidity();
+    return false;
+  };
+
+  form.querySelectorAll('[data-booking-next]').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (validateStep(steps[activeStepIndex])) showStep(activeStepIndex + 1);
+    });
+  });
+  form.querySelectorAll('[data-booking-back]').forEach((button) => {
+    button.addEventListener('click', () => showStep(activeStepIndex - 1));
+  });
 
   const localDate = (date) => {
     const offset = date.getTimezoneOffset() * 60000;
@@ -44,7 +104,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  document.getElementById('save-to-cart').addEventListener('click', async () => {
+  saveToCartButton.addEventListener('click', async () => {
     if (!supabaseConfigured) {
       setStatus('Saving is not available right now.', true);
       return;
@@ -95,18 +155,21 @@ document.addEventListener('DOMContentLoaded', () => {
     emailLink.hidden = false;
     dashboardLink.hidden = true;
     confirmationLabel.textContent = 'Email request';
-    confirmationCopy.textContent = 'The site is not connected to Supabase yet, so this request will not be saved to an account. Send it by email to contact the team.';
-    confirmation.hidden = false;
+    confirmationCopy.textContent = 'Online booking is unavailable right now. Use the email button below to send your request directly to our team.';
+    showConfirmationOnly();
   };
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!form.reportValidity()) return;
+    if (!validateStep(steps[activeStepIndex])) return;
+    if (activeStepIndex < steps.length - 1) {
+      showStep(activeStepIndex + 1);
+      return;
+    }
     const values = Object.fromEntries(new FormData(form).entries());
 
     if (!supabaseConfigured) {
       createEmailDraft(values);
-      setStatus('Supabase is not configured. Use the email button to send this request.');
       return;
     }
 
@@ -152,13 +215,12 @@ document.addEventListener('DOMContentLoaded', () => {
     dashboardLink.hidden = false;
     emailLink.hidden = true;
     confirmationCopy.textContent = `Request ${data.reference} is saved to your account. The team will review the date and confirm the scope with you.`;
-    confirmation.hidden = false;
-    setStatus('');
-    confirmation.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    showConfirmationOnly();
   });
 
   function setStatus(message, isError = false) {
     bookingStatus.textContent = message;
+    bookingStatus.hidden = !message;
     bookingStatus.classList.toggle('is-error', isError);
   }
 });
