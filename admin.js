@@ -15,10 +15,19 @@ document.addEventListener('DOMContentLoaded', () => {
   const deliverableForm = document.getElementById('deliverable-form');
   const messageForm = document.getElementById('admin-message-form');
   const messages = document.getElementById('admin-messages');
+  const contactStatus = document.getElementById('admin-contact-status');
+  const contactList = document.getElementById('admin-contact-list');
+  const contactPerson = document.getElementById('admin-contact-person');
+  const contactTranscript = document.getElementById('admin-contact-transcript');
+  const contactReplyForm = document.getElementById('admin-contact-reply');
+  const contactReplyInput = document.getElementById('admin-contact-reply-input');
   let session = null;
   let activeBooking = null;
   let bookingRows = [];
   let messageChannel = null;
+  let contactThreads = [];
+  let activeContactUserId = null;
+  let contactChannel = null;
 
   const setStatus = (message, isError = false) => {
     status.textContent = message;
@@ -231,6 +240,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     const openChats = chatSessions.filter((chat) => chat.followup?.status !== 'followed_up');
     setCount('tab-chats-count', openChats.length);
+    setCount('tab-contact-count', contactThreads.reduce((total, thread) => total + thread.unread, 0));
     const chatBox = document.getElementById('overview-chats');
     chatBox.replaceChildren();
     if (!openChats.length) appendText(chatBox, 'p', 'account-empty-note', 'No chats waiting for follow-up.');
@@ -500,6 +510,8 @@ document.addEventListener('DOMContentLoaded', () => {
     workspace.hidden = false;
     await loadBookings();
     await loadChats(activeChat?.id);
+    await loadContactInbox(activeContactUserId);
+    subscribeContactInbox();
   };
 
   const createDocument = (type, amount, dueDate, paymentReference, paymentDate) => insertDocument({ type, amount, dueDate, paymentReference, paymentDate });
@@ -718,6 +730,166 @@ document.addEventListener('DOMContentLoaded', () => {
     renderChatList();
     renderChatDetail();
   };
+
+  const setContactStatus = (message, isError = false) => {
+    contactStatus.textContent = message;
+    contactStatus.classList.toggle('is-error', isError);
+  };
+
+  const renderContactDetail = () => {
+    const activeThread = contactThreads.find((thread) => thread.user_id === activeContactUserId);
+    contactPerson.replaceChildren();
+    contactTranscript.replaceChildren();
+    contactReplyForm.hidden = !activeThread;
+    if (!activeThread) {
+      appendText(contactPerson, 'p', 'account-empty-note', 'Select a conversation to view and reply.');
+      return;
+    }
+
+    appendText(contactPerson, 'span', 'booking-step-label', 'Contact message');
+    appendText(contactPerson, 'h3', '', activeThread.name || 'Customer');
+    if (activeThread.email) {
+      const email = document.createElement('a');
+      email.href = `mailto:${activeThread.email}`;
+      email.textContent = activeThread.email;
+      contactPerson.appendChild(email);
+    } else {
+      appendText(contactPerson, 'p', '', 'Email unavailable');
+    }
+
+    activeThread.messages.forEach((message) => {
+      const item = document.createElement('article');
+      item.className = `conversation-message ${message.sender_role === 'staff' ? 'from-staff' : 'from-customer'}`;
+      appendText(item, 'span', 'conversation-sender', message.sender_role === 'staff' ? 'Onchari Group' : (activeThread.name || 'Customer'));
+      appendText(item, 'p', '', message.body);
+      appendText(item, 'time', '', new Intl.DateTimeFormat('en-KE', {
+        dateStyle: 'medium',
+        timeStyle: 'short'
+      }).format(new Date(message.created_at)));
+      contactTranscript.appendChild(item);
+    });
+    contactTranscript.scrollTop = contactTranscript.scrollHeight;
+  };
+
+  const renderContactList = () => {
+    contactList.replaceChildren();
+    if (!contactThreads.length) {
+      appendText(contactList, 'p', 'account-empty-note', 'No contact messages yet.');
+      renderContactDetail();
+      return;
+    }
+
+    contactThreads.forEach((thread) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `admin-booking-button${activeContactUserId === thread.user_id ? ' is-active' : ''}`;
+      appendText(button, 'strong', '', thread.name || thread.email || 'Customer');
+      appendText(button, 'span', '', `${thread.email || 'Email unavailable'} · ${thread.messages[thread.messages.length - 1].body.slice(0, 64)}`);
+      appendText(button, 'span', 'booking-status-pill', thread.unread ? `${thread.unread} new` : `${thread.messages.length} messages`);
+      button.addEventListener('click', () => {
+        activeContactUserId = thread.user_id;
+        renderContactList();
+        renderContactDetail();
+        markContactMessagesRead(thread.user_id);
+      });
+      contactList.appendChild(button);
+    });
+    renderContactDetail();
+  };
+
+  const loadContactInbox = async (keepUserId) => {
+    const { data, error } = await supabase.from('contact_messages')
+      .select('id, user_id, sender_id, sender_role, body, customer_email, customer_read_at, staff_read_at, created_at')
+      .order('created_at', { ascending: true })
+      .limit(3000);
+    if (error) {
+      setContactStatus(`Could not load contact messages: ${error.message}`, true);
+      contactThreads = [];
+      activeContactUserId = null;
+      contactList.replaceChildren();
+      appendText(contactList, 'p', 'account-empty-note', 'Contact messages are unavailable.');
+      renderOverview();
+      return;
+    }
+
+    const userIds = [...new Set(data.map((row) => row.user_id))];
+    const { data: profiles, error: profileError } = userIds.length
+      ? await supabase.from('profiles').select('id, display_name').in('id', userIds)
+      : { data: [], error: null };
+    if (profileError) setContactStatus(`Could not load customer names: ${profileError.message}`, true);
+    else setContactStatus('');
+
+    const groups = new Map();
+    data.forEach((row) => {
+      if (!groups.has(row.user_id)) groups.set(row.user_id, { user_id: row.user_id, messages: [], unread: 0, email: '' });
+      const thread = groups.get(row.user_id);
+      thread.messages.push(row);
+      if (row.sender_role === 'customer') {
+        thread.email = row.customer_email || thread.email;
+        if (!row.staff_read_at) thread.unread += 1;
+      }
+    });
+    contactThreads = [...groups.values()].map((thread) => ({
+      ...thread,
+      name: profiles?.find((profile) => profile.id === thread.user_id)?.display_name || ''
+    })).sort((a, b) => new Date(b.messages[b.messages.length - 1].created_at) - new Date(a.messages[a.messages.length - 1].created_at));
+    activeContactUserId = contactThreads.some((thread) => thread.user_id === keepUserId) ? keepUserId : null;
+    renderContactList();
+    renderOverview();
+  };
+
+  const markContactMessagesRead = async (userId) => {
+    const { error } = await supabase.from('contact_messages')
+      .update({ staff_read_at: new Date().toISOString() })
+      .eq('user_id', userId)
+      .eq('sender_role', 'customer')
+      .is('staff_read_at', null);
+    if (error) {
+      setContactStatus(`Could not mark messages read: ${error.message}`, true);
+      return;
+    }
+    await loadContactInbox(userId);
+  };
+
+  const subscribeContactInbox = () => {
+    if (contactChannel) supabase.removeChannel(contactChannel);
+    contactChannel = supabase
+      .channel('staff-contact-inbox')
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'contact_messages'
+      }, async () => {
+        await loadContactInbox(activeContactUserId);
+        const contactPanel = document.getElementById('panel-contact');
+        if (activeContactUserId && !contactPanel.hidden) await markContactMessagesRead(activeContactUserId);
+      })
+      .subscribe();
+  };
+
+  contactReplyForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const body = contactReplyInput.value.trim();
+    if (!body || !activeContactUserId || !session) return;
+    const submitButton = contactReplyForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    setContactStatus('Sending reply…');
+    const { error } = await supabase.from('contact_messages').insert({
+      user_id: activeContactUserId,
+      sender_id: session.user.id,
+      sender_role: 'staff',
+      body
+    });
+    submitButton.disabled = false;
+    if (error) {
+      setContactStatus(`Could not send reply: ${error.message}`, true);
+      return;
+    }
+    contactReplyInput.value = '';
+    setContactStatus('Reply sent.');
+    await loadContactInbox(activeContactUserId);
+  });
+  document.getElementById('refresh-contact-inbox').addEventListener('click', () => loadContactInbox(activeContactUserId));
 
   document.getElementById('admin-chat-followup').addEventListener('submit', (event) => { event.preventDefault(); saveFollowup(); });
   document.getElementById('chat-toggle-followed').addEventListener('click', () => saveFollowup(activeChat.followup?.status === 'followed_up' ? 'open' : 'followed_up'));

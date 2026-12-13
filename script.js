@@ -100,6 +100,27 @@ document.addEventListener('DOMContentLoaded', () => {
     year.textContent = new Date().getFullYear();
   }
 
+  const footer = document.querySelector('.site-footer');
+  const footerSocials = footer && footer.querySelector('.social-icons');
+  if (footer && footerSocials) {
+    const socialSection = document.createElement('section');
+    socialSection.className = 'footer-social-band';
+    socialSection.setAttribute('aria-labelledby', 'footer-social-title');
+
+    const socialContainer = document.createElement('div');
+    socialContainer.className = 'container';
+
+    const socialTitle = document.createElement('h2');
+    socialTitle.id = 'footer-social-title';
+    socialTitle.className = 'footer-social-title';
+    socialTitle.textContent = 'Follow Onchari Group';
+
+    footerSocials.setAttribute('role', 'navigation');
+    socialContainer.append(socialTitle, footerSocials);
+    socialSection.append(socialContainer);
+    footer.before(socialSection);
+  }
+
   document.querySelectorAll('.faq-item').forEach((item) => {
     item.addEventListener('toggle', () => {
       if (!item.open) return;
@@ -152,7 +173,7 @@ document.addEventListener('DOMContentLoaded', () => {
         work: [['app-development.svg', 'Chichi app', 'A mobile experience that keeps people connected.'], ['graphic-design-sample.jpg', 'Product interface', 'A clear visual direction for a useful product.'], ['hero-cover.jpg', 'Digital experience', 'A simple path from interest to action.']]
       },
       design: {
-        label: 'Poster, logo & graphic design',
+        label: 'Graphics Design',
         title: 'Make your visual identity memorable.',
         intro: 'Distinctive graphics and brand assets that give your business a clear point of view.',
         description: 'We create practical visual systems that help your brand feel consistent across posters, logos, campaigns and everyday communication.',
@@ -179,7 +200,7 @@ document.addEventListener('DOMContentLoaded', () => {
     videography: { title: 'Videography', emptyMessage: 'No videos yet.' },
     property: { title: 'Property marketing', samples: [['production-team.jpg', 'Property campaign', 'A strong visual first impression for a listing.'], ['hero-cover.jpg', 'Property promotion', 'Digital presentation designed to attract attention.'], ['event-story.jpg', 'Location story', 'Details and atmosphere brought forward clearly.']] },
     app: { title: 'App development', samples: [['app-development.svg', 'Chichi app', 'A mobile experience that keeps people connected.'], ['graphic-design-sample.jpg', 'Product interface', 'A clear visual direction for a useful product.'], ['hero-cover.jpg', 'Digital experience', 'A simple path from interest to action.']] },
-    design: { title: 'Poster, logo & graphic design', emptyMessage: 'Still in development.' }
+    design: { title: 'Graphics Design', emptyMessage: 'Still in development.' }
   };
 
   const websiteSites = [
@@ -359,14 +380,34 @@ document.addEventListener('DOMContentLoaded', () => {
   chatWidget.innerHTML = `
     <button class="chat-launcher" type="button" aria-label="Open Onchari Group Assistant" aria-expanded="false">
       <img src="${chatLogoUrl}" alt="" width="48" height="48" />
-      <span class="chat-launcher-dot"></span>
+      <span class="chat-unread-badge" hidden></span>
     </button>
     <button class="chat-backdrop" type="button" aria-label="Close quote chat"></button>
     <section class="chat-panel" aria-label="Onchari Group Assistant" aria-hidden="true">
       <header class="chat-header"><div><strong>Onchari Group Assistant</strong><span><i></i> Built by Anthony Onchari</span></div><button class="chat-close" type="button" aria-label="Close chat">&times;</button></header>
-      <div class="chat-messages" aria-live="polite"></div>
-      <div class="chat-prompts"><button type="button" data-chat-prompt="What service would suit my business?">Find a service</button><button type="button" data-chat-prompt="I need a quote">Get a quote</button><button type="button" data-chat-prompt="Can I see your work?">See your work</button></div>
-      <form class="chat-form"><input type="text" aria-label="Message the Onchari Group Assistant" placeholder="Tell me what you need..." autocomplete="off" /><button type="submit" aria-label="Send message">Send</button></form>
+      <nav class="chat-view-tabs" aria-label="Assistant views">
+        <button class="chat-view-tab is-active" type="button" data-chat-view="assistant">Assistant</button>
+        <button class="chat-view-tab" type="button" data-chat-view="messages">Messages <span class="chat-view-unread" hidden></span></button>
+      </nav>
+      <div class="chat-view-panel is-active" data-chat-panel="assistant">
+        <div class="chat-messages" aria-live="polite"></div>
+        <div class="chat-prompts"><button type="button" data-chat-prompt="What service would suit my business?">Find a service</button><button type="button" data-chat-prompt="I need a quote">Get a quote</button><button type="button" data-chat-prompt="Can I see your work?">See your work</button></div>
+        <form class="chat-form"><input type="text" aria-label="Message the Onchari Group Assistant" placeholder="Tell me what you need..." autocomplete="off" /><button type="submit" aria-label="Send message">Send</button></form>
+      </div>
+      <div class="chat-view-panel" data-chat-panel="messages" hidden>
+        <p class="support-account-label" hidden></p>
+        <div class="chat-messages support-message-history" aria-live="polite" hidden></div>
+        <div class="support-signin-panel">
+          <p>Sign in with Google to leave us a message and see our replies.</p>
+          <button class="button-ghost google-sign-in support-signin-button" type="button"><span aria-hidden="true">G</span> Sign in with Google</button>
+          <p class="support-message-status" role="status" aria-live="polite"></p>
+        </div>
+        <form class="chat-form support-message-form" hidden>
+          <textarea maxlength="2000" rows="2" aria-label="Message Onchari Group" placeholder="Write your message" required></textarea>
+          <button type="submit">Send</button>
+          <p class="support-message-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
     </section>`;
   document.body.appendChild(chatWidget);
 
@@ -378,6 +419,23 @@ document.addEventListener('DOMContentLoaded', () => {
   const chatForm = chatWidget.querySelector('.chat-form');
   const chatInput = chatWidget.querySelector('input');
   const chatPrompts = chatWidget.querySelectorAll('[data-chat-prompt]');
+  const chatViewTabs = chatWidget.querySelectorAll('[data-chat-view]');
+  const chatViewPanels = chatWidget.querySelectorAll('[data-chat-panel]');
+  const supportHistory = chatWidget.querySelector('.support-message-history');
+  const supportSignInPanel = chatWidget.querySelector('.support-signin-panel');
+  const supportSignInButton = chatWidget.querySelector('.support-signin-button');
+  const supportMessageForm = chatWidget.querySelector('.support-message-form');
+  const supportMessageInput = supportMessageForm.querySelector('textarea');
+  const supportAccountLabel = chatWidget.querySelector('.support-account-label');
+  const supportStatus = chatWidget.querySelector('.support-message-form .support-message-status');
+  const supportSignInStatus = chatWidget.querySelector('.support-signin-panel .support-message-status');
+  const unreadBadges = [chatWidget.querySelector('.chat-unread-badge'), chatWidget.querySelector('.chat-view-unread')];
+  let activeChatView = 'assistant';
+  let supportClient = null;
+  let supportUser = null;
+  let supportChannel = null;
+  let unreadMessageCount = 0;
+  let supportSessionVersion = 0;
   let leadStep = 0;
   let lastTopic = 'Onchari Group';
   let lastDestination = '';
@@ -416,6 +474,235 @@ document.addEventListener('DOMContentLoaded', () => {
       // Fall back to asking the visitor.
     }
   })();
+
+  const setSupportStatus = (element, message, isError = false) => {
+    element.textContent = message;
+    element.classList.toggle('is-error', isError);
+  };
+
+  const updateUnreadBadges = (count) => {
+    unreadMessageCount = count;
+    unreadBadges.forEach((badge) => {
+      badge.textContent = count > 99 ? '99+' : String(count);
+      badge.hidden = count < 1;
+    });
+    chatLauncher.setAttribute('aria-label', count
+      ? `Open Onchari Group Assistant, ${count} unread messages`
+      : 'Open Onchari Group Assistant');
+  };
+
+  const renderSupportMessages = (rows) => {
+    supportHistory.replaceChildren();
+    if (!rows.length) {
+      const empty = document.createElement('p');
+      empty.className = 'support-message-empty';
+      empty.textContent = 'No messages yet. Send us a message here.';
+      supportHistory.appendChild(empty);
+      return;
+    }
+
+    rows.forEach((row) => {
+      const message = document.createElement('article');
+      message.className = `chat-message ${row.sender_role === 'customer' ? 'visitor' : 'support-staff-message'}`;
+      const sender = document.createElement('span');
+      sender.className = 'support-message-sender';
+      sender.textContent = row.sender_role === 'customer' ? 'You' : 'Onchari Group';
+      const body = document.createElement('p');
+      body.textContent = row.body;
+      const time = document.createElement('time');
+      time.dateTime = row.created_at;
+      time.textContent = new Intl.DateTimeFormat('en-KE', {
+        dateStyle: 'medium',
+        timeStyle: 'short'
+      }).format(new Date(row.created_at));
+      message.append(sender, body, time);
+      supportHistory.appendChild(message);
+    });
+    supportHistory.scrollTop = supportHistory.scrollHeight;
+  };
+
+  const refreshSupportUnread = async () => {
+    if (!supportClient || !supportUser) return;
+    const { count, error } = await supportClient
+      .from('contact_messages')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', supportUser.id)
+      .eq('sender_role', 'staff')
+      .is('customer_read_at', null);
+    if (error) {
+      setSupportStatus(supportStatus, `Could not check unread messages: ${error.message}`, true);
+      return;
+    }
+    updateUnreadBadges(count || 0);
+  };
+
+  const loadSupportMessages = async (markRead = activeChatView === 'messages') => {
+    if (!supportClient || !supportUser) return;
+    const version = supportSessionVersion;
+    const { data, error } = await supportClient
+      .from('contact_messages')
+      .select('id, sender_role, body, created_at, customer_read_at')
+      .eq('user_id', supportUser.id)
+      .order('created_at', { ascending: true })
+      .limit(500);
+    if (version !== supportSessionVersion) return;
+    if (error) {
+      setSupportStatus(supportStatus, `Could not load messages: ${error.message}`, true);
+      return;
+    }
+
+    const rows = data || [];
+    renderSupportMessages(rows);
+    const hasUnreadReplies = rows.some((row) => row.sender_role === 'staff' && !row.customer_read_at);
+    if (hasUnreadReplies && markRead) {
+      const { error: readError } = await supportClient
+        .from('contact_messages')
+        .update({ customer_read_at: new Date().toISOString() })
+        .eq('user_id', supportUser.id)
+        .eq('sender_role', 'staff')
+        .is('customer_read_at', null);
+      if (readError) {
+        setSupportStatus(supportStatus, `Replies loaded, but could not mark them read: ${readError.message}`, true);
+        await refreshSupportUnread();
+      } else {
+        updateUnreadBadges(0);
+        setSupportStatus(supportStatus, 'You are viewing the latest replies.');
+      }
+    } else {
+      setSupportStatus(supportStatus, '');
+      await refreshSupportUnread();
+    }
+  };
+
+  const setChatView = (view) => {
+    activeChatView = view;
+    chatViewTabs.forEach((tab) => tab.classList.toggle('is-active', tab.dataset.chatView === view));
+    chatViewPanels.forEach((panel) => {
+      const isActive = panel.dataset.chatPanel === view;
+      panel.hidden = !isActive;
+      panel.classList.toggle('is-active', isActive);
+    });
+    if (view === 'messages' && supportUser) loadSupportMessages();
+    if (view === 'assistant') chatInput.focus();
+  };
+
+  const setSupportSession = async (session) => {
+    const version = ++supportSessionVersion;
+    supportUser = session?.user || null;
+    if (supportChannel && supportClient) {
+      await supportClient.removeChannel(supportChannel);
+      supportChannel = null;
+    }
+    if (!supportUser) {
+      supportHistory.replaceChildren();
+      supportHistory.hidden = true;
+      supportSignInPanel.hidden = false;
+      supportMessageForm.hidden = true;
+      supportAccountLabel.hidden = true;
+      updateUnreadBadges(0);
+      return;
+    }
+
+    supportHistory.hidden = false;
+    supportSignInPanel.hidden = true;
+    supportMessageForm.hidden = false;
+    supportAccountLabel.hidden = false;
+    supportAccountLabel.textContent = `Signed in as ${supportUser.email || 'Google account'}`;
+    setSupportStatus(supportSignInStatus, '');
+    await loadSupportMessages(false);
+    if (version !== supportSessionVersion || !supportUser) return;
+
+    supportChannel = supportClient
+      .channel(`contact-customer-${supportUser.id}`)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'contact_messages',
+        filter: `user_id=eq.${supportUser.id}`
+      }, () => {
+        if (activeChatView === 'messages') loadSupportMessages();
+        else refreshSupportUnread();
+      })
+      .subscribe();
+
+    if (sessionStorage.getItem('og-open-customer-messages') === '1') {
+      sessionStorage.removeItem('og-open-customer-messages');
+      setChatView('messages');
+      openChat(false);
+    }
+  };
+
+  const initializeSupportInbox = async () => {
+    const { supabase, supabaseConfigured } = await import('./supabase-client.js');
+    if (!supabaseConfigured || !supabase) {
+      supportHistory.hidden = true;
+      supportSignInPanel.hidden = false;
+      supportSignInButton.disabled = true;
+      setSupportStatus(supportSignInStatus, 'Sign-in is not available right now.', true);
+      return;
+    }
+
+    supportClient = supabase;
+    supportClient.auth.onAuthStateChange((_event, session) => {
+      window.setTimeout(() => setSupportSession(session), 0);
+    });
+    const { data, error } = await supportClient.auth.getSession();
+    if (error) {
+      supportHistory.hidden = true;
+      supportSignInPanel.hidden = false;
+      setSupportStatus(supportSignInStatus, `Could not check sign-in: ${error.message}`, true);
+      return;
+    }
+    await setSupportSession(data.session);
+    if (!data.session && sessionStorage.getItem('og-open-customer-messages') === '1') {
+      sessionStorage.removeItem('og-open-customer-messages');
+    }
+  };
+
+  supportSignInButton.addEventListener('click', async () => {
+    if (!supportClient) {
+      setSupportStatus(supportSignInStatus, 'Sign-in is still loading. Please try again in a moment.', true);
+      return;
+    }
+    supportSignInButton.disabled = true;
+    setSupportStatus(supportSignInStatus, 'Opening Google account selection…');
+    sessionStorage.setItem('og-open-customer-messages', '1');
+    const { error } = await supportClient.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}${window.location.pathname}${window.location.search}`,
+        queryParams: { prompt: 'select_account' }
+      }
+    });
+    if (error) {
+      sessionStorage.removeItem('og-open-customer-messages');
+      supportSignInButton.disabled = false;
+      setSupportStatus(supportSignInStatus, `Could not sign in: ${error.message}`, true);
+    }
+  });
+
+  supportMessageForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const body = supportMessageInput.value.trim();
+    if (!body || !supportUser || !supportClient) return;
+    const submitButton = supportMessageForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    setSupportStatus(supportStatus, 'Sending message…');
+    const { error } = await supportClient.from('contact_messages').insert({
+      user_id: supportUser.id,
+      sender_id: supportUser.id,
+      sender_role: 'customer',
+      body
+    });
+    submitButton.disabled = false;
+    if (error) {
+      setSupportStatus(supportStatus, `Could not send message: ${error.message}`, true);
+      return;
+    }
+    supportMessageInput.value = '';
+    setSupportStatus(supportStatus, 'Message sent.');
+    await loadSupportMessages();
+  });
 
   const chatSessionId = sessionStorage.getItem('og-chat-session') || (() => {
     const id = crypto.randomUUID();
@@ -720,7 +1007,7 @@ document.addEventListener('DOMContentLoaded', () => {
     chatPanel.setAttribute('aria-hidden', 'false');
     chatLauncher.setAttribute('aria-expanded', 'true');
     document.body.classList.add('chat-open');
-    chatInput.focus();
+    (activeChatView === 'messages' ? supportMessageInput : chatInput).focus();
     if (includeWelcome && !chatMessages.children.length) {
       await visitorReady;
       if (visitor) {
@@ -757,7 +1044,15 @@ document.addEventListener('DOMContentLoaded', () => {
       addChatMessage('Absolutely, I can help you prepare a quote. First, what is your name?');
     }
   };
-  chatLauncher.addEventListener('click', openChat);
+  chatLauncher.addEventListener('click', () => {
+    if (unreadMessageCount) {
+      setChatView('messages');
+      openChat(false);
+    } else {
+      openChat();
+    }
+  });
+  chatViewTabs.forEach((tab) => tab.addEventListener('click', () => setChatView(tab.dataset.chatView)));
   chatBackdrop.addEventListener('click', closeChat);
   chatClose.addEventListener('click', closeChat);
   chatPrompts.forEach((prompt) => prompt.addEventListener('click', () => { addChatMessage(prompt.dataset.chatPrompt, 'visitor'); queueResponse(prompt.dataset.chatPrompt); }));
@@ -772,6 +1067,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') closeChat();
   });
+  initializeSupportInbox();
 
   const openMailTo = (subject, body) => {
     const mailToLink = `mailto:oncharigroup@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
@@ -1172,7 +1468,10 @@ const showLoggedInChip = async () => {
   const user = data.session?.user;
   if (!user) return;
   const { data: profile } = await supabase.from('profiles').select('display_name, username, avatar_path, country, phone').eq('id', user.id).maybeSingle();
-  if (!profile?.country && document.body.dataset.page !== 'account' && !sessionStorage.getItem('og-country-prompted')) {
+  if (!profile?.country
+    && !['account', 'contact'].includes(document.body.dataset.page)
+    && sessionStorage.getItem('og-open-customer-messages') !== '1'
+    && !sessionStorage.getItem('og-country-prompted')) {
     sessionStorage.setItem('og-country-prompted', '1');
     window.location.href = 'account.html';
     return;

@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Contact | Onchari Group</title>
-    <meta name="description" content="Request a quote or contact Onchari Group for your website, media, branding or real estate marketing needs." />
-    <link rel="stylesheet" href="styles.css?v=nav-compact-20261213" />
+    <meta name="description" content="Leave Onchari Group a message or call us directly." />
+    <link rel="stylesheet" href="styles.css?v=contact-messages-v1-20261213" />
     <link rel="icon" type="image/png" href="assets/logo/Onchari Group Logo white bg (1).png" />
   </head>
   <body data-page="contact">
@@ -24,7 +24,7 @@
         </nav>
 
         <div class="nav-actions">
-          <a class="button" href="#chat" onclick="openQuoteChat(); return false;">Request a quote</a>
+          <a class="button" href="#contact-message">Leave a message</a>
           <button class="mobile-toggle" type="button" aria-label="Toggle navigation menu">
             <span></span><span></span><span></span>
           </button>
@@ -45,223 +45,52 @@
         <div class="container contact-shell">
           <header class="contact-hero">
             <div class="contact-hero-copy">
-              <span class="contact-eyebrow"><span></span> Contact Onchari Group</span>
-              <h1>Good work starts with a conversation.</h1>
-              <p>Share your idea. We’ll help you choose a clear next step.</p>
-            </div>
-            <div class="contact-response">
-              <span class="contact-response-mark" aria-hidden="true">↗</span>
-              <span class="contact-response-label">A real person, not a ticket</span>
-              <strong>Usually within 30 minutes</strong>
-              <span>Business hours</span>
+              <span class="contact-eyebrow"><span></span> Contact</span>
+              <h1>Leave us a message or call us.</h1>
             </div>
           </header>
 
           <div class="contact-layout">
-            <section class="form-card" aria-labelledby="quote-title">
+            <section id="contact-message" class="form-card contact-message-card" aria-labelledby="contact-message-title">
               <div class="contact-card-heading">
-                <span class="contact-eyebrow">01 / Start a project</span>
-                <h2 id="quote-title">Tell us about your project.</h2>
+                <span class="contact-eyebrow">Messages</span>
+                <h2 id="contact-message-title">Leave us a message.</h2>
               </div>
-              <form data-form="quote">
-                <div class="quote-fields">
-                  <div class="field">
-                    <label for="name">Name <span aria-hidden="true">*</span></label>
-                    <input id="name" name="name" type="text" placeholder="e.g. Alex Kamau" autocomplete="name" required />
-                  </div>
-                  <div class="field">
-                    <label for="service">Service <span aria-hidden="true">*</span></label>
-                    <select id="service" name="service" required>
-                      <option value="">Choose a service</option>
-                      <option>Website design</option>
-                      <option>Photography</option>
-                      <option>Videography</option>
-                      <option>Branding / Social media</option>
-                      <option>Real estate marketing</option>
-                      <option>Custom project</option>
-                    </select>
-                  </div>
-                  <div class="field">
-                    <label for="company">Business (optional)</label>
-                    <input id="company" name="company" type="text" placeholder="Your business name" autocomplete="organization" />
-                  </div>
-                  <div class="field">
-                    <label for="budget">Budget (optional)</label>
-                    <select id="budget" name="budget">
-                      <option value="">Not sure yet</option>
-                      <option>KES 15,000 – 30,000</option>
-                      <option>KES 30,000 – 60,000</option>
-                      <option>KES 60,000 – 120,000</option>
-                      <option>Custom budget</option>
-                    </select>
-                  </div>
-                  <div class="field field-wide">
-                    <label for="message">Project details <span aria-hidden="true">*</span></label>
-                    <textarea id="message" name="message" rows="3" placeholder="Your idea, goals or timeline" required></textarea>
-                  </div>
-                </div>
-                <div class="quote-submit-row">
-                  <button class="button" type="submit">Send project enquiry <span aria-hidden="true">→</span></button>
-                </div>
-                <div class="form-message" aria-live="polite"></div>
-                <div id="quote-success" class="contact-success" hidden>
-                  <h4>Request received</h4>
-                  <p>We’ll reply within 30 minutes during business hours.</p>
-                  <div class="success-actions">
-                    <a href="tel:+254750600715" class="button button-small">Call now</a>
-                    <a href="https://wa.me/254750600715?text=Hello%20Onchari%20Group%2C%20I%20just%20sent%20a%20contact%20request%20from%20your%20website." target="_blank" rel="noopener noreferrer" class="button button-small button-secondary">WhatsApp</a>
-                  </div>
-                </div>
-              </form>
-            </section>
 
-            <aside class="info-card" aria-labelledby="contact-direct-title">
-              <div class="contact-card-heading">
-                <span class="contact-eyebrow">02 / Contact us</span>
-                <h2 id="contact-direct-title">Talk to our team.</h2>
-                <p>Call or WhatsApp. No commitment needed.</p>
+              <div id="contact-signin-panel">
+                <p>Sign in with Google to leave a message and see our replies.</p>
+                <button id="contact-google-signin" class="button-ghost google-sign-in" type="button">
+                  <span aria-hidden="true">G</span> Sign in with Google
+                </button>
+                <p id="contact-signin-status" class="form-message" role="status" aria-live="polite"></p>
               </div>
-              <div class="contact-direct-links">
-                <a href="tel:+254750600715">
-                  <span class="contact-link-icon" aria-hidden="true">↗</span>
-                  <span><small>Call our team</small><strong>+254 750 600 715</strong></span>
-                </a>
-                <a href="https://wa.me/254750600715?text=Hello%20Onchari%20Group%2C%20I%20would%20like%20to%20discuss%20a%20project." target="_blank" rel="noopener noreferrer">
-                  <span class="contact-link-icon" aria-hidden="true">↗</span>
-                  <span><small>Message us on</small><strong>WhatsApp</strong></span>
-                </a>
-              </div>
-              <div class="contact-location">
-                <span>Based in</span>
-                <strong>Utawala, Nairobi, Kenya</strong>
-              </div>
-              <div class="contact-socials" aria-label="Follow Onchari Group">
-                <a href="https://www.facebook.com/oncharigroup" target="_blank" rel="noopener noreferrer">Facebook <span aria-hidden="true">↗</span></a>
-                <a href="https://www.instagram.com/oncharigroup" target="_blank" rel="noopener noreferrer">Instagram <span aria-hidden="true">↗</span></a>
-                <a href="https://www.tiktok.com/@oncharigroup?is_from_webapp=1&amp;sender_device=pc" target="_blank" rel="noopener noreferrer">TikTok <span aria-hidden="true">↗</span></a>
-              </div>
-            </aside>
 
-            <section class="contact-options-card" aria-labelledby="contact-options-title">
-              <div class="contact-panel-heading">
-                <span class="contact-eyebrow">03 / Quick contact</span>
-                <h2 id="contact-options-title">Send a note or request a call.</h2>
-              </div>
-              <div class="contact-options-grid">
-                <form id="quick-email-form" class="quick-email-form">
-                  <label for="quick-email-message">Quick message</label>
-                  <textarea id="quick-email-message" name="message" rows="2" placeholder="How can we help?" required></textarea>
-                  <div class="quick-message-actions">
-                    <button class="button quick-email-button" type="submit">
-                      <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.75A2.75 2.75 0 0 1 5.75 4h12.5A2.75 2.75 0 0 1 21 6.75v10.5A2.75 2.75 0 0 1 18.25 20H5.75A2.75 2.75 0 0 1 3 17.25V6.75Zm2.2-.75 6.8 5.38 6.8-5.38H5.2Zm13.05 2.1-6.38 5.08a1 1 0 0 1-1.24 0L5.75 8.1v9.15c0 .41.34.75.75.75h10.98c.41 0 .75-.34.75-.75V8.1Z"/></svg>
-                      <span>Email your message</span>
-                    </button>
-                    <a class="button button-secondary quick-whatsapp-button" href="https://wa.me/254750600715?text=Hello%20Onchari%20Group%2C%20I%20would%20like%20to%20discuss%20a%20project." target="_blank" rel="noopener noreferrer">WhatsApp</a>
-                  </div>
+              <div id="contact-composer-panel" hidden>
+                <p class="contact-signed-in">Signed in as <strong id="contact-user-email"></strong></p>
+                <button id="contact-change-account" class="contact-change-account" type="button">Use another Google account</button>
+                <div id="contact-message-history" class="conversation-messages" aria-live="polite"></div>
+                <form id="contact-message-form" class="conversation-form">
+                  <label class="visually-hidden" for="contact-message-input">Your message</label>
+                  <textarea id="contact-message-input" maxlength="2000" rows="3" placeholder="Write your message" required></textarea>
+                  <button class="button" type="submit">Send message</button>
+                  <p id="contact-message-status" class="form-message" role="status" aria-live="polite"></p>
                 </form>
-
-                <details class="callback-details">
-                  <summary>
-                    <span class="callback-summary-copy"><strong>Request a callback</strong><span>Leave your number and a voice note.</span></span>
-                    <span class="faq-icon" aria-hidden="true"></span>
-                  </summary>
-                  <form id="voice-message-form" class="voice-message-form">
-                    <label for="callback-phone">Phone number</label>
-                    <input id="callback-phone" name="callback_phone" type="tel" placeholder="+254 7xx xxx xxx" autocomplete="tel" required />
-
-                    <label for="voice-note-message">Note (optional)</label>
-                    <textarea id="voice-note-message" name="voice_note" rows="2" placeholder="What would you like us to discuss?"></textarea>
-
-                    <div class="voice-controls">
-                      <button id="voice-record-toggle" class="voice-record-button" type="button" aria-label="Record voice message">
-                        <span class="voice-record-icon">◉</span>
-                        <span>Record a voice note</span>
-                      </button>
-                      <button id="voice-stop" class="voice-stop-button" type="button" hidden>
-                        <span class="voice-record-icon">■</span>
-                        <span>Stop</span>
-                      </button>
-                    </div>
-
-                    <p id="voice-status" class="voice-status" aria-live="polite">Add your number, then record.</p>
-                    <audio id="voice-preview" controls hidden></audio>
-                    <button id="voice-submit-button" class="button" type="submit" disabled>Send callback request</button>
-                  </form>
-                </details>
               </div>
             </section>
+
+            <aside class="info-card contact-call-card" aria-labelledby="contact-call-title">
+              <div class="contact-card-heading">
+                <span class="contact-eyebrow">Call</span>
+                <h2 id="contact-call-title">Prefer to call?</h2>
+              </div>
+              <a class="contact-call-link" href="tel:+254750600715">+254 750 600 715 <span aria-hidden="true">↗</span></a>
+            </aside>
           </div>
         </div>
       </section>
-
     </main>
 
-    <section class="faq-section section">
-      <div class="container faq-container">
-        <div class="faq-heading">
-          <span class="kicker">FAQ</span>
-          <h2>Quick answers.</h2>
-        </div>
-
-        <div class="faq-list">
-          <details class="faq-item" open>
-            <summary class="faq-question">
-              <span class="faq-number" aria-hidden="true">01</span>
-              <span class="faq-question-text">How quickly do you reply?</span>
-              <span class="faq-icon" aria-hidden="true"></span>
-            </summary>
-            <div class="faq-answer">
-              <p>Usually within 30 minutes during business hours.</p>
-            </div>
-          </details>
-
-          <details class="faq-item">
-            <summary class="faq-question">
-              <span class="faq-number" aria-hidden="true">02</span>
-              <span class="faq-question-text">Can I send a voice note?</span>
-              <span class="faq-icon" aria-hidden="true"></span>
-            </summary>
-            <div class="faq-answer">
-              <p>Yes. Add your number, record a note, and we’ll call you back.</p>
-            </div>
-          </details>
-
-          <details class="faq-item">
-            <summary class="faq-question">
-              <span class="faq-number" aria-hidden="true">03</span>
-              <span class="faq-question-text">Do you work on custom projects?</span>
-              <span class="faq-icon" aria-hidden="true"></span>
-            </summary>
-            <div class="faq-answer">
-              <p>Yes. Tell us what you need and we’ll suggest the right approach.</p>
-            </div>
-          </details>
-
-          <details class="faq-item">
-            <summary class="faq-question">
-              <span class="faq-number" aria-hidden="true">04</span>
-              <span class="faq-question-text">What should I include in my message?</span>
-              <span class="faq-icon" aria-hidden="true"></span>
-            </summary>
-            <div class="faq-answer">
-              <p>Share your goal, timeline and budget. A rough idea is enough.</p>
-            </div>
-          </details>
-        </div>
-      </div>
-    </section>
-
-    <footer class="site-footer">
-      <div class="container">
-        <div class="footer-main">
-          <div class="footer-brand"><a class="brand" href="index.html" aria-label="Onchari Group home"><img class="brand-logo" src="assets/logo/logo-sil-160.png" alt="" /><span>ONCHARI GROUP</span></a><p>Creative &amp; digital, made useful.</p></div>
-          <nav class="footer-column footer-links" aria-label="Footer navigation"><span class="footer-label">Explore</span><a href="about.html">About</a><a href="work.html">Work</a><a href="booking.html">Book with us</a><a href="contact.html">Contact</a><a href="terms.html">Terms &amp; privacy</a></nav>
-          <div class="footer-column footer-contact"><span class="footer-label">Contact</span><a href="mailto:oncharigroup@gmail.com">oncharigroup@gmail.com</a><a href="tel:+254750600715">+254 750 600 715</a><div class="social-icons" aria-label="Social media"><a class="social-icon" href="https://www.facebook.com/oncharigroup" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.3 21v-8h2.8l.4-3h-3.2V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.4-.1-2.6-.1-2.6 0-4.3 1.6-4.3 4.5V10H7v3h2.7v8z" /></svg></a><a class="social-icon" href="https://www.instagram.com/oncharigroup" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><circle class="social-dot" cx="17.5" cy="6.7" r="1" /></svg></a><a class="social-icon" href="https://www.tiktok.com/@oncharigroup" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 3h-3.2v11.2a3.1 3.1 0 1 1-3-3.1c.4 0 .7.1 1 .2V8a6.3 6.3 0 1 0 5.2 6.2V8.7c1.2.9 2.8 1.5 4.5 1.5V7c-2.5 0-4.5-1.8-4.5-4z" /></svg></a></div></div>
-        </div>
-        <div class="footer-row"><span>© <span id="year"></span> Onchari Group. All rights reserved.</span></div>
-      </div>
-    </footer>
-
     <script src="script.js" type="module"></script>
+    <script src="contact.js" type="module"></script>
   </body>
 </html>

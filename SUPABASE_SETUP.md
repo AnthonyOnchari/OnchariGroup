@@ -4,8 +4,8 @@
 
 1. Create a Supabase project.
 2. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the project's API settings. The anon/publishable key is intended for browser use with row-level security; never put a service-role key in this site.
-3. Run `supabase/migrations/20261002000000_customer_workspace.sql`, then `supabase/migrations/20261005000000_profiles_cart_admin.sql` (username, avatar, saved cart, approval statuses), once each in the Supabase SQL editor.
-4. In Authentication settings, enable Google OAuth and Phone/SMS, configure the Google OAuth client and an SMS provider, then add `http://localhost:5173/account.html`, `http://127.0.0.1:5173/account.html` and the production account URL to the allowed redirect URLs.
+3. Run every SQL file in `supabase/migrations/` in filename order, once each in the Supabase SQL editor. This includes the standalone customer contact-message inbox and its row-level security policies.
+4. In Authentication settings, enable Google OAuth and Phone/SMS, configure the Google OAuth client and an SMS provider, then allow `http://localhost:5173/**`, `http://127.0.0.1:5173/**` and your production site's page URLs as redirect URLs. Contact messages use Google's account selector and return to the page where the customer started sign-in.
 5. Run `npm run dev` for local testing and `npm run build` for production output.
 
 ## Staff access and document sequence

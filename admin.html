@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Staff Workspace | Onchari Group</title>
     <meta name="description" content="Manage Onchari Group booking requests, estimates, invoices, receipts, project messages and deliverables." />
-    <link rel="stylesheet" href="styles.css?v=nav-compact-20261213" />
+    <link rel="stylesheet" href="styles.css?v=footer-simplified-20261213" />
     <link rel="icon" type="image/png" href="assets/logo/Onchari Group Logo white bg (1).png" />
   </head>
   <body data-page="admin">
@@ -19,6 +19,7 @@
           <button class="console-tab is-active" type="button" role="tab" data-panel="overview">Overview</button>
           <button class="console-tab" type="button" role="tab" data-panel="bookings">Bookings <span id="tab-bookings-count" class="console-count" hidden></span></button>
           <button class="console-tab" type="button" role="tab" data-panel="chats">Assistant chats <span id="tab-chats-count" class="console-count" hidden></span></button>
+          <button class="console-tab" type="button" role="tab" data-panel="contact">Contact inbox <span id="tab-contact-count" class="console-count" hidden></span></button>
         </nav>
         <div class="console-links">
           <a href="index.html">View site</a>
@@ -143,6 +144,31 @@
                 </div>
               </div>
             </section>
+            </div>
+
+            <div id="panel-contact" class="console-panel" hidden>
+              <section class="admin-contact-inbox" aria-labelledby="contact-inbox-title">
+                <div class="admin-toolbar">
+                  <h1 id="contact-inbox-title" class="console-title">Contact inbox</h1>
+                  <button id="refresh-contact-inbox" class="button-ghost" type="button">Refresh messages</button>
+                </div>
+                <p id="admin-contact-status" class="form-message" role="status" aria-live="polite"></p>
+                <div class="admin-grid">
+                  <section class="admin-request-list" aria-labelledby="admin-contact-list-title">
+                    <h3 id="admin-contact-list-title">Conversations</h3>
+                    <div id="admin-contact-list"></div>
+                  </section>
+                  <section class="admin-detail" aria-label="Contact conversation">
+                    <div id="admin-contact-person" class="admin-booking-summary"></div>
+                    <div id="admin-contact-transcript" class="conversation-messages" aria-live="polite"></div>
+                    <form id="admin-contact-reply" class="conversation-form" hidden>
+                      <label class="visually-hidden" for="admin-contact-reply-input">Reply to customer</label>
+                      <textarea id="admin-contact-reply-input" maxlength="2000" placeholder="Write a reply" required></textarea>
+                      <button class="button" type="submit">Send reply</button>
+                    </form>
+                  </section>
+                </div>
+              </section>
             </div>
           </section>
       </div>
