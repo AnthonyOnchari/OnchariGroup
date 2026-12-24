@@ -13,10 +13,83 @@ document.addEventListener('DOMContentLoaded', () => {
   const conversationForm = document.getElementById('conversation-form');
   const conversationInput = document.getElementById('conversation-message');
   const staffLink = document.getElementById('staff-workspace-link');
+  const accountToolbar = document.querySelector('.account-toolbar');
+  const accountToolbarSlot = document.querySelector('.account-toolbar-slot');
+  const siteHeader = document.querySelector('.site-header');
+  const headerActions = siteHeader.querySelector('.nav-actions');
+  const mobileToggle = headerActions.querySelector('.mobile-toggle');
+  const toolbarIdentity = accountToolbar.querySelector('.account-toolbar-identity');
+  const toolbarActions = accountToolbar.querySelector('.account-dashboard-actions');
   const profileSectionLink = document.querySelector('.account-section-nav a[href="#profile-card"]');
   let session = null;
   let activeBooking = null;
   let messageChannel = null;
+  let toolbarDocked = false;
+  let toolbarScrollFrame = 0;
+
+  const moveAccountToolbar = (dock) => {
+    if (dock === toolbarDocked) return;
+    const startRects = [toolbarIdentity, toolbarActions].map((element) => element.getBoundingClientRect());
+    if (dock) {
+      accountToolbarSlot.style.height = `${accountToolbar.getBoundingClientRect().height}px`;
+      headerActions.insertBefore(accountToolbar, mobileToggle);
+      siteHeader.classList.add('account-toolbar-docked');
+      accountToolbar.classList.add('is-header-docked');
+    } else {
+      accountToolbarSlot.appendChild(accountToolbar);
+      accountToolbar.classList.remove('is-header-docked');
+      siteHeader.classList.remove('account-toolbar-docked');
+      accountToolbarSlot.style.height = '';
+    }
+    toolbarDocked = dock;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    [toolbarIdentity, toolbarActions].forEach((element, index) => {
+      const start = startRects[index];
+      const end = element.getBoundingClientRect();
+      const scaleX = start.width && end.width ? start.width / end.width : 1;
+      const scaleY = start.height && end.height ? start.height / end.height : 1;
+      const x = start.left - end.left;
+      const y = start.top - end.top;
+      element.animate([
+        {
+          transform: `translate(${x}px, ${y}px) scale(${scaleX}, ${scaleY})`,
+          transformOrigin: 'top left',
+          opacity: 0.72,
+          offset: 0
+        },
+        {
+          transform: `translate(${x * 0.52}px, ${y * 0.52 - (dock ? 12 : -12)}px) scale(1.015)`,
+          transformOrigin: 'top left',
+          opacity: 0.94,
+          offset: 0.52
+        },
+        {
+          transform: `translate(${x * 0.04}px, ${y * 0.04}px) scale(1.035)`,
+          transformOrigin: 'top left',
+          opacity: 1,
+          offset: 0.82
+        },
+        {
+          transform: 'translate(0, 0) scale(1)',
+          transformOrigin: 'top left',
+          opacity: 1,
+          offset: 1
+        }
+      ], {
+        duration: dock ? 720 : 520,
+        easing: 'cubic-bezier(0.4, 0, 0.2, 1)'
+      });
+    });
+  };
+
+  window.addEventListener('scroll', () => {
+    if (toolbarScrollFrame) return;
+    toolbarScrollFrame = window.requestAnimationFrame(() => {
+      toolbarScrollFrame = 0;
+      if (!dashboard.hidden) moveAccountToolbar(window.scrollY > (toolbarDocked ? 8 : 24));
+    });
+  }, { passive: true });
 
   const setStatus = (element, message, isError = false) => {
     element.textContent = message;
@@ -29,6 +102,24 @@ document.addEventListener('DOMContentLoaded', () => {
     element.textContent = text;
     parent.appendChild(element);
     return element;
+  };
+
+  const addEmptyState = (parent, { title, description, href, action }) => {
+    const state = document.createElement('div');
+    state.className = 'account-empty-state';
+    const copy = document.createElement('div');
+    copy.className = 'account-empty-state-copy';
+    addText(copy, 'h3', '', title);
+    addText(copy, 'p', '', description);
+    state.appendChild(copy);
+    if (href && action) {
+      const link = document.createElement('a');
+      link.className = 'account-empty-state-action';
+      link.href = href;
+      link.textContent = action;
+      state.appendChild(link);
+    }
+    parent.appendChild(state);
   };
 
   const formatDate = (value) => value
@@ -123,7 +214,10 @@ document.addEventListener('DOMContentLoaded', () => {
     container.replaceChildren();
     const paid = bookings.filter((b) => (b.documents || []).some((d) => d.doc_type === 'invoice' && d.status === 'paid'));
     if (!paid.length) {
-      addText(container, 'p', 'account-empty-note', 'Completed purchases and receipts will appear here once a payment is confirmed.');
+      addEmptyState(container, {
+        title: 'No payments yet',
+        description: 'Once a payment is confirmed, the receipt will be listed here.'
+      });
       return;
     }
     paid.forEach((booking) => {
@@ -151,10 +245,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (!data.length) {
       document.getElementById('stat-saved').textContent = '0';
-      addText(container, 'p', 'account-empty-note', 'Nothing saved yet. Use "Save to my cart" on the booking page to keep a request for later.');
+      document.getElementById('profile-stat-saved').textContent = '0';
+      addEmptyState(container, {
+        title: 'No saved requests yet',
+        description: 'Save a service or request while browsing and it will show up here.'
+      });
       return;
     }
     document.getElementById('stat-saved').textContent = String(data.length);
+    document.getElementById('profile-stat-saved').textContent = String(data.length);
+    renderProfileGrid([], data);
     data.forEach((item) => {
       const card = document.createElement('article');
       card.className = 'account-booking-card';
@@ -179,6 +279,57 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   };
 
+  const renderProfileGrid = (bookings = [], savedItems = []) => {
+    const grid = document.getElementById('profile-project-grid');
+    if (!grid) return;
+    const activeTab = document.querySelector('.profile-grid-tab.is-active')?.dataset.profileTab || 'projects';
+    const deliverables = bookings.flatMap((booking) =>
+      (booking.deliverables || []).map((file) => ({
+        title: file.title || booking.project_title || booking.service,
+        image: file.file_path ? supabase.storage.from('customer-deliverables').getPublicUrl(file.file_path).data.publicUrl : ''
+      }))
+    ).filter((item) => item.image);
+
+    const fallbackImages = [
+      ['Website design', new URL('./assets/WorksPhotos/001.jpg', import.meta.url).href],
+      ['Photography', new URL('./assets/WorksPhotos/010.jpg', import.meta.url).href],
+      ['Brand creative', new URL('./assets/WorksPhotos/002.jpg', import.meta.url).href],
+      ['Property marketing', new URL('./assets/WorksPhotos/014.jpg', import.meta.url).href],
+      ['Videography', new URL('./assets/WorksPhotos/003.jpg', import.meta.url).href],
+      ['Graphic design', new URL('./assets/WorksPhotos/004.jpg', import.meta.url).href]
+    ];
+    const projectItems = deliverables.length
+      ? deliverables
+      : fallbackImages.map(([title, image]) => ({ title, image }));
+    const savedItemsForGrid = savedItems.map((item) => ({
+      title: item.project_title || item.service,
+      image: new URL('./assets/WorksPhotos/006.jpg', import.meta.url).href
+    }));
+    const items = activeTab === 'saved' ? savedItemsForGrid : projectItems;
+    grid.replaceChildren();
+    if (!items.length) {
+      addText(grid, 'p', 'account-empty-note', activeTab === 'saved'
+        ? 'Your saved projects will appear here.'
+        : 'Your project gallery will appear here.');
+      grid.classList.add('is-empty');
+      return;
+    }
+    grid.classList.remove('is-empty');
+    items.slice(0, 12).forEach((item) => {
+      const card = document.createElement('article');
+      card.className = 'profile-project-card';
+      const image = document.createElement('img');
+      image.src = item.image;
+      image.alt = item.title;
+      image.loading = 'lazy';
+      const caption = document.createElement('span');
+      caption.className = 'profile-project-caption';
+      caption.textContent = item.title;
+      card.append(image, caption);
+      grid.appendChild(card);
+    });
+  };
+
   const renderBookings = async () => {
     const run = renderRun;
     bookingsContainer.replaceChildren();
@@ -199,8 +350,16 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('stat-bookings').textContent = String(data.length);
     document.getElementById('stat-purchases').textContent = String(paidInvoices.length);
     document.getElementById('stat-spent').textContent = formatAmount(paidInvoices.reduce((sum, d) => sum + Number(d.amount), 0), 'KES');
+    document.getElementById('profile-stat-projects').textContent = String(data.length);
+    document.getElementById('profile-stat-payments').textContent = String(paidInvoices.length);
+    renderProfileGrid(data);
     if (!data.length) {
-      addText(bookingsContainer, 'p', 'account-empty-note', 'No bookings yet. When you schedule a project, its updates and files will be kept here.');
+      addEmptyState(bookingsContainer, {
+        title: 'No projects yet',
+        description: 'Booked work and its updates will show up here.',
+        href: 'booking.html',
+        action: 'Start a project'
+      });
       return;
     }
 
@@ -294,15 +453,22 @@ document.addEventListener('DOMContentLoaded', () => {
     flag.title = countryName(profile?.country);
     if (!profile?.country) setStatus(document.getElementById('profile-status'), 'Please select your country to continue.', true);
     const shownName = profile?.display_name || user.user_metadata?.full_name || user.email || 'there';
-    document.getElementById('account-welcome').textContent = profile?.display_name
-      ? `Welcome, ${profile.display_name}`
-      : `Welcome, ${user.email || user.phone || 'back'}`;
-    document.getElementById('profile-signed-in-text').textContent = `Signed in as ${profile?.username ? `@${profile.username}` : user.email || shownName}`;
     document.getElementById('profile-name').value = profile?.display_name || user.user_metadata?.full_name || '';
     document.getElementById('profile-username').value = profile?.username || '';
     document.getElementById('profile-phone').value = profile?.phone || '';
     document.getElementById('profile-email').value = user.email || '';
-    document.getElementById('profile-avatar').src = avatarUrl(profile?.avatar_path) || user.user_metadata?.avatar_url || initialsAvatar(shownName);
+    const shownAvatar = avatarUrl(profile?.avatar_path) || user.user_metadata?.avatar_url || initialsAvatar(shownName);
+    document.getElementById('profile-avatar').src = shownAvatar;
+    document.getElementById('account-toolbar-avatar').src = shownAvatar;
+    document.getElementById('account-toolbar-name').textContent = shownName.split(' ')[0];
+    const toolbarProfile = document.getElementById('account-toolbar-profile');
+    toolbarProfile.setAttribute('aria-label', `${shownName}'s account`);
+    toolbarProfile.title = `Open ${shownName}'s account`;
+    const toolbarFlag = document.getElementById('account-toolbar-flag');
+    toolbarFlag.hidden = !profile?.country;
+    toolbarFlag.textContent = countryFlag(profile?.country);
+    toolbarFlag.title = countryName(profile?.country);
+    document.getElementById('account-toolbar-verified').hidden = !profile?.phone;
     staffLink.hidden = profile?.role !== 'staff';
 
     const complete = Boolean(profile?.country && (profile?.display_name || user.user_metadata?.full_name));
@@ -319,7 +485,10 @@ document.addEventListener('DOMContentLoaded', () => {
       tick.title = 'Phone number added';
       document.getElementById('summary-name').appendChild(tick);
     }
-    document.getElementById('summary-meta').textContent = [profile?.username && `@${profile.username}`, user.email, profile?.phone, countryName(profile?.country)].filter(Boolean).join(' · ');
+    document.getElementById('summary-meta').textContent = [
+      profile?.username && `@${profile.username}`,
+      countryName(profile?.country)
+    ].filter(Boolean).join(' · ') || 'Onchari Group member';
     document.getElementById('summary-role').hidden = profile?.role !== 'staff';
     editingProfile = editingProfile && complete;
     document.getElementById('profile-summary').hidden = !complete || editingProfile;
@@ -354,6 +523,40 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('profile-card').hidden = false;
     if (profileSectionLink) profileSectionLink.href = '#profile-card';
     setStatus(document.getElementById('profile-status'), '');
+  });
+
+  document.getElementById('share-profile-button')?.addEventListener('click', async () => {
+    const button = document.getElementById('share-profile-button');
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'My Onchari Group profile', url: window.location.href });
+      } else {
+        await navigator.clipboard.writeText(window.location.href);
+        button.textContent = 'Profile link copied';
+        setTimeout(() => { button.textContent = 'Share profile'; }, 1800);
+      }
+    } catch (error) {
+      if (error?.name !== 'AbortError') setStatus(dashboardStatus, 'Could not share the profile link.', true);
+    }
+  });
+
+  document.querySelectorAll('.profile-grid-tab').forEach((tab) => {
+    tab.addEventListener('click', async () => {
+      document.querySelectorAll('.profile-grid-tab').forEach((item) => {
+        item.classList.toggle('is-active', item === tab);
+        item.setAttribute('aria-selected', item === tab ? 'true' : 'false');
+      });
+      if (tab.dataset.profileTab === 'saved' && session?.user) {
+        const { data } = await supabase
+          .from('saved_items')
+          .select('id, service, project_title, created_at')
+          .eq('owner_id', session.user.id)
+          .order('created_at', { ascending: false });
+        renderProfileGrid([], data || []);
+      } else {
+        renderProfileGrid([], []);
+      }
+    });
   });
 
   document.getElementById('profile-avatar-input').addEventListener('change', async (event) => {
@@ -445,10 +648,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const callbackParams = new URLSearchParams(window.location.search);
   const callbackHash = new URLSearchParams(window.location.hash.slice(1));
+  const callbackCode = callbackParams.get('code');
   const callbackError = callbackParams.get('error_description')
     || callbackHash.get('error_description')
     || callbackParams.get('error')
     || callbackHash.get('error');
+  if (callbackCode) {
+    authPanel.hidden = true;
+    setStatus(authStatus, 'Completing Google sign-in…');
+  }
   if (callbackError) {
     setStatus(authStatus, callbackError.replace(/\+/g, ' '), true);
     for (const key of ['error', 'error_code', 'error_description', 'error_uri']) {
@@ -463,10 +671,26 @@ document.addEventListener('DOMContentLoaded', () => {
   supabase.auth.onAuthStateChange((_event, currentSession) => {
     window.setTimeout(() => renderSession(currentSession), 0);
   });
-  supabase.auth.getSession().then(({ data, error }) => {
+
+  const initializeSession = async () => {
+    if (callbackCode) {
+      const { error } = await supabase.auth.exchangeCodeForSession(callbackCode);
+      if (error) {
+        setStatus(authStatus, error.message, true);
+        authPanel.hidden = false;
+      }
+      callbackParams.delete('code');
+      const query = callbackParams.toString();
+      const hash = callbackHash.toString();
+      window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}${hash ? `#${hash}` : ''}`);
+    }
+
+    const { data, error } = await supabase.auth.getSession();
     if (error) setStatus(authStatus, error.message, true);
-    return renderSession(data.session);
-  }).catch((error) => {
+    await renderSession(data.session);
+  };
+
+  initializeSession().catch((error) => {
     setStatus(authStatus, error instanceof Error ? error.message : 'Unable to check your sign-in status. Please reload and try again.', true);
   });
 });
