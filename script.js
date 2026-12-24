@@ -41,7 +41,9 @@ const revealHomeAfterImagesLoad = () => {
 };
 
 const showChristmasGreeting = () => {
-  if (!isChristmasGreetingActive() || document.body.dataset.page === 'admin') return;
+  if (!isChristmasGreetingActive()
+    || ['admin', 'christmas'].includes(document.body.dataset.page)
+    || sessionStorage.getItem('og-after-signin')) return;
 
   const backdrop = document.createElement('div');
   backdrop.className = 'christmas-greeting-backdrop';
@@ -52,13 +54,13 @@ const showChristmasGreeting = () => {
   popup.setAttribute('aria-labelledby', 'christmas-greeting-title');
   const title = document.createElement('h2');
   title.id = 'christmas-greeting-title';
-  title.textContent = 'A Christmas surprise from Santa';
+  title.textContent = 'Make a Christmas surprise for someone';
   const message = document.createElement('p');
-  message.textContent = 'Create an account and Santa has a free spin waiting for you.';
+  message.textContent = 'Create a personalized poster, save it to your account, and send it as a surprise.';
   const profileButton = document.createElement('button');
   profileButton.type = 'button';
   profileButton.className = 'christmas-greeting-profile-button';
-  profileButton.setAttribute('aria-label', 'Continue with Google to sign up for a free Christmas spin');
+  profileButton.setAttribute('aria-label', 'Sign in with Google and create a Christmas poster');
   const profileIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   profileIcon.setAttribute('viewBox', '0 0 48 48');
   profileIcon.setAttribute('aria-hidden', 'true');
@@ -72,7 +74,7 @@ const showChristmasGreeting = () => {
   profileButton.append(profileIcon);
   const profileHint = document.createElement('span');
   profileHint.className = 'christmas-greeting-hint';
-  profileHint.textContent = 'Tap the profile to continue with Google';
+  profileHint.textContent = 'Tap to create your Christmas poster';
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'christmas-greeting-close';
@@ -102,12 +104,38 @@ const showChristmasGreeting = () => {
     }
   };
   close.addEventListener('click', closePopup);
-  profileButton.addEventListener('click', () => {
+  profileButton.addEventListener('click', async () => {
     closePopup();
-    showSignInModal({
-      title: 'Your free Christmas spin is waiting',
-      message: 'Continue with Google to create your account and claim your surprise from Santa.'
-    });
+    const signInPrompt = {
+      title: 'Create a Christmas surprise',
+      message: 'Make a personalized poster and keep it in your account.',
+      afterSignIn: 'christmas.html?create=1'
+    };
+    try {
+      const { supabase, supabaseConfigured } = await import('./supabase-client.js');
+      if (!supabaseConfigured) {
+        showSignInModal(signInPrompt);
+        return;
+      }
+      const { data, error } = await supabase.auth.getSession();
+      if (error) {
+        showSignInModal({
+          ...signInPrompt,
+          statusMessage: `Could not check your sign-in status: ${error.message}`
+        });
+        return;
+      }
+      if (data.session?.user) {
+        window.location.assign('christmas.html?create=1');
+        return;
+      }
+      showSignInModal(signInPrompt);
+    } catch (error) {
+      showSignInModal({
+        ...signInPrompt,
+        statusMessage: error instanceof Error ? error.message : 'Could not check your sign-in status.'
+      });
+    }
   });
   backdrop.addEventListener('click', (event) => {
     if (event.target === backdrop) closePopup();
@@ -1507,22 +1535,32 @@ const openAuthModal = (bodyHtml) => {
 
 const showSignInModal = ({
   title = 'Welcome to Onchari Group',
-  message = 'Sign in with Google to follow your bookings, messages and project files in one place.'
+  message = 'Sign in with Google to follow your bookings, messages and project files in one place.',
+  afterSignIn = '',
+  statusMessage = ''
 } = {}) => {
   const { modal } = openAuthModal(`<h2 class="auth-modal-title"></h2><p class="auth-modal-copy"></p><button class="button-ghost google-sign-in" type="button"><span aria-hidden="true">G</span> Continue with Google</button><p class="auth-modal-status form-message" role="status" aria-live="polite"></p>`);
   modal.querySelector('.auth-modal-title').textContent = title;
   modal.querySelector('.auth-modal-copy').textContent = message;
   modal.querySelector('.auth-modal-close').focus();
   const status = modal.querySelector('.auth-modal-status');
+  status.textContent = statusMessage;
   modal.querySelector('.google-sign-in').addEventListener('click', async () => {
     status.textContent = 'Opening Google…';
     try {
       const { supabase, supabaseConfigured } = await import('./supabase-client.js');
       if (!supabaseConfigured) { status.textContent = 'Sign-in is not available right now.'; return; }
       sessionStorage.setItem(SIGNIN_FLAG, '1');
+      if (afterSignIn) sessionStorage.setItem('og-after-signin', afterSignIn);
       const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${window.location.origin}${window.location.pathname}` } });
-      if (error) { sessionStorage.removeItem(SIGNIN_FLAG); status.textContent = error.message; }
+      if (error) {
+        sessionStorage.removeItem(SIGNIN_FLAG);
+        sessionStorage.removeItem('og-after-signin');
+        status.textContent = error.message;
+      }
     } catch {
+      sessionStorage.removeItem(SIGNIN_FLAG);
+      sessionStorage.removeItem('og-after-signin');
       status.textContent = 'Something went wrong. Please try again.';
     }
   });
@@ -1538,8 +1576,20 @@ const showWelcomeModal = async () => {
   if (!supabaseConfigured) return;
   const { data } = await supabase.auth.getSession();
   sessionStorage.removeItem(SIGNIN_FLAG);
+  const afterSignIn = sessionStorage.getItem('og-after-signin');
+  if (afterSignIn === 'christmas.html?create=1') {
+    sessionStorage.removeItem('og-after-signin');
+    if (!window.location.pathname.endsWith('/christmas.html')
+      || new URLSearchParams(window.location.search).get('create') !== '1') {
+      window.location.replace(new URL(afterSignIn, window.location.href).href);
+    }
+    return;
+  }
   const user = data.session?.user;
-  if (!user) return;
+  if (!user) {
+    sessionStorage.removeItem('og-after-signin');
+    return;
+  }
   const fullName = user.user_metadata?.full_name || user.user_metadata?.name || '';
   const { modal, close } = openAuthModal(`<h2 class="auth-welcome-title"></h2><p>You’re signed in. We’re glad to have you with us.</p><div class="auth-modal-actions"><a class="button" href="account.html">Go to my account</a><button class="button-ghost auth-continue" type="button">Continue browsing</button></div>`);
   modal.querySelector('.auth-welcome-title').textContent = `Hello, ${fullName.split(' ')[0] || 'there'}!`;

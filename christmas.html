@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Make and share a personalized Christmas surprise from Onchari Group." />
+    <title>A Christmas Surprise | Onchari Group</title>
+    <link rel="stylesheet" href="styles.css?v=christmas-gifts-v4-20261225" />
+    <link rel="icon" type="image/png" href="assets/logo/Onchari Group Logo white bg (1).png" />
+  </head>
+  <body data-page="christmas">
+    <header class="site-header">
+      <div class="container navbar">
+        <a class="brand" href="index.html" aria-label="Onchari Group home">
+          <img class="brand-logo" src="assets/logo/logo-sil-160.png" alt="" />
+          <span>ONCHARI GROUP</span>
+        </a>
+        <nav class="nav-links" aria-label="Main navigation">
+          <a href="index.html">Home</a>
+          <a href="about.html">About</a>
+          <a href="work.html">Work</a>
+          <a href="contact.html">Contact</a>
+        </nav>
+        <div class="nav-actions">
+          <a class="button" href="booking.html">Start a project</a>
+          <button class="mobile-toggle" type="button" aria-label="Toggle navigation menu"><span></span><span></span><span></span></button>
+        </div>
+      </div>
+      <div class="container mobile-menu" aria-label="Mobile navigation">
+        <a href="index.html">Home</a><a href="about.html">About</a><a href="work.html">Work</a><a href="contact.html">Contact</a>
+        <a class="mobile-booking-link" href="booking.html">Start a project</a>
+      </div>
+    </header>
+
+    <main class="christmas-page">
+      <section class="christmas-page-intro">
+        <div class="christmas-intro-copy">
+          <span class="christmas-page-kicker">A Christmas surprise from Onchari Group</span>
+          <h1 id="christmas-page-title">Wrap a little joy in a surprise.</h1>
+          <p id="christmas-page-description">Put their name on a festive poster. Send the surprise on WhatsApp and let them unwrap it on our site.</p>
+        </div>
+        <div class="christmas-hero-art" aria-hidden="true">
+          <span class="christmas-hero-art-top">ONCHARI GROUP · CHRISTMAS</span>
+          <strong>Merry<br />Christmas</strong>
+          <span class="christmas-hero-art-divider"></span>
+          <span class="christmas-hero-art-note">for someone special</span>
+          <span class="christmas-hero-art-bottom">A LITTLE JOY, SENT YOUR WAY</span>
+        </div>
+      </section>
+
+      <section id="christmas-signin-panel" class="christmas-create-panel" hidden aria-labelledby="christmas-signin-title">
+        <span class="christmas-page-kicker">Your Christmas keepsake</span>
+        <h2 id="christmas-signin-title">Save every little surprise.</h2>
+        <p>Sign in once to create posters and keep them together in your Onchari account.</p>
+        <button id="christmas-sign-in" class="button" type="button">Sign in with Google</button>
+        <p id="christmas-signin-status" class="form-message" role="status" aria-live="polite"></p>
+      </section>
+
+      <form id="christmas-create-form" class="christmas-create-panel" hidden>
+        <span class="christmas-page-kicker">Make it personal</span>
+        <h2>Who gets your Christmas surprise?</h2>
+        <label for="christmas-recipient-name">Their name</label>
+        <input id="christmas-recipient-name" name="recipient" type="text" maxlength="80" autocomplete="off" placeholder="Enter their name" required />
+        <button id="christmas-create-button" class="button" type="submit">Make the poster</button>
+        <p id="christmas-create-status" class="form-message" role="status" aria-live="polite"></p>
+      </form>
+
+      <section id="christmas-gift-state" class="christmas-gift-state" hidden aria-live="polite">
+        <p id="christmas-gift-status" class="form-message" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="christmas-poster-result" class="christmas-poster-result" hidden aria-labelledby="christmas-poster-heading">
+        <div class="christmas-poster-copy">
+          <span class="christmas-page-kicker">Your Christmas surprise is ready</span>
+          <h2 id="christmas-poster-heading">A little joy, with their name on it.</h2>
+          <p>Share the surprise link on WhatsApp. When they open it, their poster will be waiting.</p>
+        </div>
+        <img id="christmas-poster-image" class="christmas-poster-image" alt="Personalized Christmas greeting poster" />
+        <div class="christmas-poster-actions">
+          <button id="christmas-download-button" class="button" type="button">Download poster</button>
+          <a id="christmas-whatsapp-link" class="button-ghost" href="#" target="_blank" rel="noopener noreferrer">Share the surprise on WhatsApp</a>
+          <button id="christmas-create-another" class="button-ghost" type="button">Create one for someone else</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="christmas-footer">
+      <a href="index.html">ONCHARI GROUP</a>
+      <span>Wishing you a warm and joyful Christmas.</span>
+    </footer>
+
+    <script src="script.js" type="module"></script>
+    <script src="christmas.js" type="module"></script>
+  </body>
+</html>

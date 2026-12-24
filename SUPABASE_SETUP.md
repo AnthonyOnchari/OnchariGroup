@@ -4,9 +4,13 @@
 
 1. Create a Supabase project.
 2. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the project's API settings. The anon/publishable key is intended for browser use with row-level security; never put a service-role key in this site.
-3. Run every SQL file in `supabase/migrations/` in filename order, once each in the Supabase SQL editor. This includes the profile cover-photo field and upload permissions, plus the standalone customer contact-message inbox and its row-level security policies.
+3. Run every SQL file in `supabase/migrations/` in filename order, once each in the Supabase SQL editor. This includes the profile cover-photo field, customer contact-message inbox, Christmas poster history/share permissions, and staff member directory.
 4. In Authentication settings, enable Google OAuth and Phone/SMS, configure the Google OAuth client and an SMS provider, then allow the local URLs you use (for example, `http://localhost:5173/**`, `http://localhost:5174/**`, and their `127.0.0.1` equivalents) plus your production site's page URLs as redirect URLs. If Vite selects another port, add that exact origin and port too. In Google Cloud, add your Supabase project's `/auth/v1/callback` URL as an authorized redirect URI. Contact messages use Google's account selector and return to the page where the customer started sign-in.
 5. Run `npm run dev` for local testing and `npm run build` for production output.
+
+## Christmas greeting posters
+
+The Christmas poster creator requires `supabase/migrations/20261225000000_christmas_gifts.sql`. Run it in the Supabase SQL editor before using poster creation. It stores each signed-in creator's poster history and provides a public-link lookup that reveals only the recipient name and creation date; recipients do not need an account to open a shared poster.
 
 ## Staff access and document sequence
 
@@ -22,5 +26,7 @@ where p.id = u.id and u.email = 'your-business-email@example.com';
 Staff use `admin.html` to create estimated-quote PDFs in the private `customer-documents` bucket. A customer accepts an estimate from their account. Staff can then issue a matching invoice. After checking payment with the payment provider or bank, staff records the payment through `record_invoice_payment`; the database creates the receipt only after that check. Customers can see their booking history, messages, issued PDFs and deliverables in their account.
 
 The staff console's **Assistant quality** tab runs six fixed checks against the same built-in FAQ answers used by the website chat. It runs locally in the staff page and needs no OpenAI key or separate assistant API. The score is a coverage check, not an IQ score or a measure of open-ended understanding. Add supported answers in `lib/assistant.js` and matching checks in `lib/assistant-evaluation.js`. The staff console itself remains restricted to accounts with the `staff` role.
+
+The staff console's **Members** tab uses `supabase/migrations/20261225000001_staff_member_directory.sql` to list registered customer accounts. Its database function returns only member contact details to staff accounts; staff can email, call, open WhatsApp, or send an in-app message that appears in the member's Contact inbox. Use **Contact inbox** and **Assistant chats** to follow up with people who have contacted the site without creating an account.
 
 The website does not process payments or verify a payment reference by itself. A live payment gateway/webhook and production OAuth/SMS credentials must be configured separately before automated payment confirmation is possible.

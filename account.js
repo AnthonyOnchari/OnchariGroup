@@ -277,6 +277,41 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   };
 
+  const renderChristmasGifts = async () => {
+    const container = document.getElementById('account-christmas-gifts');
+    container.replaceChildren();
+    const { data, error } = await supabase
+      .from('christmas_gifts')
+      .select('share_id, recipient_name, created_at')
+      .eq('owner_id', session.user.id)
+      .order('created_at', { ascending: false });
+    if (error) {
+      addText(container, 'p', 'account-empty-note', `Could not load poster history: ${error.message}. Run the Christmas poster migration in Supabase.`);
+      return;
+    }
+    if (!data.length) {
+      addEmptyState(container, {
+        title: 'No Christmas posters yet',
+        description: 'Posters you create for friends and family will be saved here.',
+        href: 'christmas.html?create=1',
+        action: 'Create a Christmas poster'
+      });
+      return;
+    }
+    data.forEach((gift) => {
+      const card = document.createElement('article');
+      card.className = 'account-booking-card';
+      addText(card, 'h4', '', `For ${gift.recipient_name}`);
+      addText(card, 'p', 'account-booking-meta', `Created ${formatDate(gift.created_at)}`);
+      const open = document.createElement('a');
+      open.className = 'button-ghost account-message-button';
+      open.href = `christmas.html?gift=${encodeURIComponent(gift.share_id)}`;
+      open.textContent = 'View and share poster';
+      card.appendChild(open);
+      container.appendChild(card);
+    });
+  };
+
   const renderBookings = async () => {
     const run = renderRun;
     bookingsContainer.replaceChildren();
@@ -461,7 +496,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('profile-summary').hidden = !complete || editingProfile;
     document.getElementById('profile-card').hidden = complete && !editingProfile;
     if (run !== renderRun) return;
-    await Promise.all([renderBookings(), renderSaved()]);
+    await Promise.all([renderBookings(), renderSaved(), renderChristmasGifts()]);
   };
 
   document.getElementById('profile-form').addEventListener('submit', async (event) => {

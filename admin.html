@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Staff Workspace | Onchari Group</title>
-    <meta name="description" content="Manage Onchari Group booking requests, estimates, invoices, receipts, project messages and deliverables." />
-    <link rel="stylesheet" href="styles.css?v=admin-assistant-quality-v1" />
+    <meta name="description" content="Manage Onchari Group members, booking requests, customer messages, invoices and project deliverables." />
+    <link rel="stylesheet" href="styles.css?v=admin-assistant-quality-v1-members-v1" />
     <link rel="icon" type="image/png" href="assets/logo/Onchari Group Logo white bg (1).png" />
   </head>
   <body data-page="admin">
@@ -17,6 +17,7 @@
         </a>
         <nav class="console-tabs" role="tablist" aria-label="Console sections">
           <button id="tab-overview" class="console-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-overview" tabindex="0" data-panel="overview">Overview</button>
+          <button id="tab-members" class="console-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-members" tabindex="-1" data-panel="members">Members</button>
           <button id="tab-bookings" class="console-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-bookings" tabindex="-1" data-panel="bookings">Bookings <span id="tab-bookings-count" class="console-count" hidden></span></button>
           <button id="tab-chats" class="console-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-chats" tabindex="-1" data-panel="chats">Assistant chats <span id="tab-chats-count" class="console-count" hidden></span></button>
           <button id="tab-assistant-quality" class="console-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-assistant-quality" tabindex="-1" data-panel="assistant-quality">Assistant quality</button>
@@ -53,6 +54,44 @@
                 <section class="overview-card"><h2>Waiting for your approval</h2><div id="overview-pending"></div></section>
                 <section class="overview-card"><h2>Chats to follow up</h2><div id="overview-chats"></div></section>
               </div>
+            </div>
+
+            <div id="panel-members" class="console-panel" role="tabpanel" aria-labelledby="tab-members" hidden>
+              <section class="admin-members" aria-labelledby="admin-members-title">
+                <div class="admin-toolbar">
+                  <div>
+                    <span class="console-eyebrow">Customer relationships</span>
+                    <h1 id="admin-members-title" class="console-title">Members</h1>
+                  </div>
+                  <button id="refresh-members" class="button-ghost" type="button">Refresh members</button>
+                </div>
+                <p class="admin-members-intro">View registered members and contact them by email, phone, WhatsApp, or an in-app message. Use Contact inbox and Assistant chats to follow up with people who have contacted you.</p>
+                <form id="admin-member-search" class="admin-member-search">
+                  <div class="field">
+                    <label for="admin-member-search-input">Find a member</label>
+                    <input id="admin-member-search-input" type="search" maxlength="100" placeholder="Search name, email, or phone" />
+                  </div>
+                  <button class="button-ghost" type="submit">Search</button>
+                </form>
+                <p id="admin-members-status" class="form-message" role="status" aria-live="polite"></p>
+                <div class="admin-grid">
+                  <section class="admin-request-list" aria-labelledby="admin-member-list-title">
+                    <h3 id="admin-member-list-title">Registered members</h3>
+                    <div id="admin-member-list"></div>
+                    <button id="admin-members-load-more" class="button-ghost" type="button" hidden>Load more members</button>
+                  </section>
+                  <section id="admin-member-detail" class="admin-detail" aria-label="Member details">
+                    <p class="account-empty-note">Choose a member to view their details and send a message.</p>
+                    <form id="admin-member-message-form" class="admin-action-form" hidden>
+                      <span class="booking-step-label">In-app message</span>
+                      <h3>Message this member</h3>
+                      <label class="visually-hidden" for="admin-member-message">Message</label>
+                      <textarea id="admin-member-message" maxlength="2000" placeholder="Write a message they'll see in their contact inbox" required></textarea>
+                      <button class="button" type="submit">Send message</button>
+                    </form>
+                  </section>
+                </div>
+              </section>
             </div>
 
             <div id="panel-bookings" class="console-panel" role="tabpanel" aria-labelledby="tab-bookings" hidden>

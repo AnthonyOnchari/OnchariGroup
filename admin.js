@@ -23,6 +23,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const contactTranscript = document.getElementById('admin-contact-transcript');
   const contactReplyForm = document.getElementById('admin-contact-reply');
   const contactReplyInput = document.getElementById('admin-contact-reply-input');
+  const memberStatus = document.getElementById('admin-members-status');
+  const memberList = document.getElementById('admin-member-list');
+  const memberDetail = document.getElementById('admin-member-detail');
+  const memberSearchForm = document.getElementById('admin-member-search');
+  const memberSearchInput = document.getElementById('admin-member-search-input');
+  const memberMessageForm = document.getElementById('admin-member-message-form');
+  const memberMessageInput = document.getElementById('admin-member-message');
   const assistantEvaluationStatus = document.getElementById('assistant-evaluation-status');
   const assistantEvaluationResults = document.getElementById('assistant-evaluation-results');
   const runAssistantEvaluation = document.getElementById('run-assistant-evaluation');
@@ -33,6 +40,10 @@ document.addEventListener('DOMContentLoaded', () => {
   let contactThreads = [];
   let activeContactUserId = null;
   let contactChannel = null;
+  let memberRows = [];
+  let activeMemberId = null;
+  let memberOffset = 0;
+  const memberPageSize = 100;
 
   const setStatus = (message, isError = false) => {
     status.textContent = message;
@@ -45,6 +56,18 @@ document.addEventListener('DOMContentLoaded', () => {
     element.textContent = text;
     parent.appendChild(element);
     return element;
+  };
+
+  const getWhatsAppNumber = (phone, country = '') => {
+    const value = String(phone || '').trim();
+    const digits = value.replace(/\D/g, '');
+    let internationalNumber = '';
+    if (value.startsWith('+')) internationalNumber = digits;
+    else if (value.startsWith('00')) internationalNumber = digits.slice(2);
+    else if (country.toUpperCase() === 'KE' && digits.startsWith('0')) internationalNumber = `254${digits.slice(1)}`;
+    else if (country.toUpperCase() === 'KE' && digits.startsWith('254')) internationalNumber = digits;
+    else if (country.toUpperCase() === 'KE' && digits.length === 9) internationalNumber = `254${digits}`;
+    return internationalNumber.length >= 8 && internationalNumber.length <= 15 ? internationalNumber : '';
   };
 
   const renderAssistantEvaluation = (report) => {
@@ -607,6 +630,7 @@ document.addEventListener('DOMContentLoaded', () => {
     await loadBookings();
     await loadChats(activeChat?.id);
     await loadContactInbox(activeContactUserId);
+    await loadMembers();
     subscribeContactInbox();
   };
 
@@ -751,12 +775,38 @@ document.addEventListener('DOMContentLoaded', () => {
     appendText(contactBox, 'span', 'booking-step-label', 'Visitor contact');
     appendText(contactBox, 'h3', '', activeChat.name || 'Name not given');
     if (activeChat.contact) {
-      const link = document.createElement('a');
-      link.textContent = activeChat.contact;
-      link.href = activeChat.contact.includes('@') ? `mailto:${encodeURIComponent(activeChat.contact)}` : `tel:${activeChat.contact.replace(/[^\d+]/g, '')}`;
-      const p = document.createElement('p');
-      p.appendChild(link);
-      contactBox.appendChild(p);
+      const actions = document.createElement('div');
+      actions.className = 'admin-member-actions';
+      if (activeChat.contact.includes('@')) {
+        const emailLink = document.createElement('a');
+        emailLink.className = 'button-ghost';
+        emailLink.textContent = `Email ${activeChat.contact}`;
+        emailLink.href = `mailto:${encodeURIComponent(activeChat.contact)}`;
+        actions.appendChild(emailLink);
+      } else {
+        const phoneLink = document.createElement('a');
+        phoneLink.className = 'button-ghost';
+        phoneLink.textContent = `Call ${activeChat.contact}`;
+        const phoneNumber = activeChat.contact.replace(/[^\d+]/g, '');
+        phoneLink.href = `tel:${phoneNumber}`;
+        actions.appendChild(phoneLink);
+        const textLink = document.createElement('a');
+        textLink.className = 'button-ghost';
+        textLink.textContent = 'Text';
+        textLink.href = `sms:${phoneNumber}`;
+        actions.appendChild(textLink);
+        const whatsappNumber = getWhatsAppNumber(activeChat.contact);
+        if (whatsappNumber) {
+          const whatsappLink = document.createElement('a');
+          whatsappLink.className = 'button-ghost';
+          whatsappLink.textContent = 'WhatsApp';
+          whatsappLink.href = `https://wa.me/${whatsappNumber}`;
+          whatsappLink.target = '_blank';
+          whatsappLink.rel = 'noopener noreferrer';
+          actions.appendChild(whatsappLink);
+        }
+      }
+      contactBox.appendChild(actions);
     } else {
       appendText(contactBox, 'p', '', 'No contact left.');
     }
@@ -934,6 +984,118 @@ document.addEventListener('DOMContentLoaded', () => {
     renderOverview();
   };
 
+  const setMemberStatus = (message, isError = false) => {
+    memberStatus.textContent = message;
+    memberStatus.classList.toggle('is-error', isError);
+  };
+
+  const getMemberName = (member) => member.display_name || member.email?.split('@')[0] || 'New member';
+
+  const renderMemberDetail = () => {
+    const member = memberRows.find((row) => row.member_id === activeMemberId);
+    memberDetail.replaceChildren();
+    memberMessageForm.hidden = !member;
+    if (!member) {
+      appendText(memberDetail, 'p', 'account-empty-note', 'Choose a member to view their details and send a message.');
+      return;
+    }
+
+    appendText(memberDetail, 'span', 'booking-step-label', 'Registered member');
+    appendText(memberDetail, 'h3', '', getMemberName(member));
+    if (member.username) appendText(memberDetail, 'p', '', `@${member.username}`);
+    appendText(memberDetail, 'p', '', member.email || 'Email address not available');
+    appendText(memberDetail, 'p', '', member.phone || 'Phone number not available');
+    appendText(memberDetail, 'p', '', `Joined ${new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium' }).format(new Date(member.joined_at))}`);
+
+    const actions = document.createElement('div');
+    actions.className = 'admin-member-actions';
+    if (member.email) {
+      const emailLink = document.createElement('a');
+      emailLink.className = 'button-ghost';
+      emailLink.href = `mailto:${encodeURIComponent(member.email)}`;
+      emailLink.textContent = 'Email';
+      actions.appendChild(emailLink);
+    }
+    if (member.phone) {
+      const phoneLink = document.createElement('a');
+      phoneLink.className = 'button-ghost';
+      phoneLink.href = `tel:${member.phone.replace(/[^\d+]/g, '')}`;
+      phoneLink.textContent = 'Call';
+      actions.appendChild(phoneLink);
+      const textLink = document.createElement('a');
+      textLink.className = 'button-ghost';
+      textLink.href = `sms:${member.phone.replace(/[^\d+]/g, '')}`;
+      textLink.textContent = 'Text';
+      actions.appendChild(textLink);
+
+      const whatsappNumber = getWhatsAppNumber(member.phone, member.country);
+      if (whatsappNumber) {
+        const whatsappLink = document.createElement('a');
+        whatsappLink.className = 'button-ghost';
+        whatsappLink.href = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hi ${getMemberName(member)}, this is Onchari Group. I'm following up with you.`)}`;
+        whatsappLink.target = '_blank';
+        whatsappLink.rel = 'noopener noreferrer';
+        whatsappLink.textContent = 'WhatsApp';
+        actions.appendChild(whatsappLink);
+      }
+    }
+    if (actions.childElementCount) memberDetail.appendChild(actions);
+    memberDetail.appendChild(memberMessageForm);
+  };
+
+  const renderMemberList = () => {
+    memberList.replaceChildren();
+    if (!memberRows.length) {
+      appendText(memberList, 'p', 'account-empty-note', 'No members match this search.');
+      renderMemberDetail();
+      return;
+    }
+
+    memberRows.forEach((member) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `admin-booking-button${activeMemberId === member.member_id ? ' is-active' : ''}`;
+      appendText(button, 'strong', '', getMemberName(member));
+      appendText(button, 'span', '', `${member.email || 'Email unavailable'} · ${member.phone || 'Phone unavailable'}`);
+      button.addEventListener('click', () => {
+        activeMemberId = member.member_id;
+        memberMessageInput.value = '';
+        renderMemberList();
+        renderMemberDetail();
+      });
+      memberList.appendChild(button);
+    });
+    renderMemberDetail();
+  };
+
+  const loadMembers = async (append = false) => {
+    const offset = append ? memberOffset : 0;
+    setMemberStatus('Loading registered members…');
+    const { data, error } = await supabase.rpc('staff_list_members', {
+      p_search: memberSearchInput.value.trim(),
+      p_limit: memberPageSize,
+      p_offset: offset
+    });
+    if (error) {
+      if (!append) {
+        memberRows = [];
+        activeMemberId = null;
+        renderMemberList();
+      }
+      document.getElementById('admin-members-load-more').hidden = true;
+      setMemberStatus(`Could not load members: ${error.message}. Check that the staff member directory migration has been applied.`, true);
+      return;
+    }
+
+    const rows = data || [];
+    memberRows = append ? [...memberRows, ...rows] : rows;
+    memberOffset = memberRows.length;
+    if (!memberRows.some((member) => member.member_id === activeMemberId)) activeMemberId = null;
+    document.getElementById('admin-members-load-more').hidden = rows.length < memberPageSize;
+    renderMemberList();
+    setMemberStatus(`${memberRows.length} member${memberRows.length === 1 ? '' : 's'} loaded${rows.length === memberPageSize ? '. Load more to see older members.' : '.'}`);
+  };
+
   const markContactMessagesRead = async (userId) => {
     const { error } = await supabase.from('contact_messages')
       .update({ staff_read_at: new Date().toISOString() })
@@ -962,6 +1124,41 @@ document.addEventListener('DOMContentLoaded', () => {
       })
       .subscribe();
   };
+
+  memberSearchForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    activeMemberId = null;
+    loadMembers();
+  });
+  document.getElementById('refresh-members').addEventListener('click', () => loadMembers());
+  document.getElementById('admin-members-load-more').addEventListener('click', () => loadMembers(true));
+
+  memberMessageForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const member = memberRows.find((row) => row.member_id === activeMemberId);
+    const body = memberMessageInput.value.trim();
+    if (!member || !body || !session) return;
+
+    const submitButton = memberMessageForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    setMemberStatus(`Sending a message to ${getMemberName(member)}…`);
+    const { error } = await supabase.from('contact_messages').insert({
+      user_id: member.member_id,
+      sender_id: session.user.id,
+      sender_role: 'staff',
+      body
+    });
+    submitButton.disabled = false;
+    if (error) {
+      setMemberStatus(`Could not send message: ${error.message}`, true);
+      return;
+    }
+
+    memberMessageInput.value = '';
+    await loadContactInbox(member.member_id);
+    showPanel('contact');
+    setContactStatus(`Message sent to ${getMemberName(member)} in their Contact inbox.`);
+  });
 
   contactReplyForm.addEventListener('submit', async (event) => {
     event.preventDefault();

@@ -16,6 +16,7 @@ export default defineConfig({
         resolve(root, 'contact.html'),
         resolve(root, 'terms.html'),
         resolve(root, 'booking.html'),
+        resolve(root, 'christmas.html'),
         resolve(root, 'account.html'),
         resolve(root, 'admin.html')
       ]
