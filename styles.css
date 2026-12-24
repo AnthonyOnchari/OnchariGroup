@@ -3714,7 +3714,7 @@ body[data-page="about"] .about-terms-callout { text-align: left; }
 .account-page .account-content { padding: 0; }
 .account-page .account-container { width: 100%; max-width: none; }
 .account-page .account-auth-panel { width: min(640px, calc(100% - 32px)); margin: 60px auto; }
-.account-page .account-dashboard { min-height: calc(100vh - 80px); padding: 28px clamp(16px, 4vw, 56px) 48px; border: 0; border-radius: 0; background: var(--bg); }
+.account-page .account-dashboard { min-height: calc(100vh - 80px); padding: 12px clamp(16px, 4vw, 56px) 48px; border: 0; border-radius: 0; background: var(--bg); }
 .account-page .account-dashboard-heading { background: transparent; }
 .account-page .account-workspace-grid { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
 .account-page .profile-summary { border-radius: 12px; }
@@ -4767,7 +4767,7 @@ body[data-page="account"] {
   width: min(1400px, calc(100% - 48px));
   max-width: 1400px;
   margin: 0 auto;
-  padding-top: clamp(16px, 2vw, 26px);
+  padding-top: clamp(8px, 1vw, 14px);
 }
 
 .account-kicker {
@@ -4936,7 +4936,7 @@ body[data-page="account"] {
 .account-dashboard {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 18px;
+  gap: 12px;
   min-height: 0;
   padding: 0;
   border: 0;
@@ -5101,6 +5101,10 @@ body[data-page="account"] .site-header .nav-actions > .user-chip {
   padding: 0 2px;
 }
 
+.account-dashboard > .form-message:empty {
+  display: none;
+}
+
 .profile-signed-in {
   width: fit-content;
   max-width: 100%;
@@ -5123,7 +5127,7 @@ body[data-page="account"] .site-header .nav-actions > .user-chip {
   z-index: 20;
   top: 54px;
   display: grid;
-  padding: 8px 0;
+  padding: 4px 0;
   background: var(--bg);
 }
 
@@ -5132,7 +5136,7 @@ body[data-page="account"] .site-header .nav-actions > .user-chip {
   display: flex;
   gap: 5px;
   overflow-x: auto;
-  padding: 8px;
+  padding: 6px;
   border: 1px solid rgba(27, 48, 42, 0.08);
   border-radius: 13px;
   background: rgba(255, 255, 255, 0.94);
@@ -5142,7 +5146,7 @@ body[data-page="account"] .site-header .nav-actions > .user-chip {
 
 .account-section-nav a {
   flex: 0 0 auto;
-  padding: 8px 12px;
+  padding: 7px 10px;
   border-radius: 8px;
   color: #53625b;
   font-size: 0.77rem;
@@ -5359,7 +5363,7 @@ body[data-page="account"] .site-header .nav-actions > .user-chip {
 .account-page .profile-summary {
   max-width: 1040px;
   width: 100%;
-  margin: 12px auto 0;
+  margin: 0 auto;
   padding: clamp(18px, 4vw, 36px);
   border: 1px solid #e6ece7;
   border-radius: 20px;
@@ -5881,17 +5885,17 @@ body[data-page="account"] .site-header .nav-actions > .user-chip {
   }
 
   .account-dashboard {
-    gap: 13px;
+    gap: 8px;
   }
 
   .account-sticky-region {
     top: 58px;
     gap: 6px;
-    padding: 6px 0;
+    padding: 4px 0;
   }
 
   .account-page .account-toolbar {
-    padding: 11px 13px;
+    padding: 9px 11px;
   }
 
   .account-page .account-toolbar .account-dashboard-actions {
