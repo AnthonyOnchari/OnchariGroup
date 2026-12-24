@@ -1,5 +1,5 @@
 import { supabase, supabaseConfigured } from './supabase-client.js';
-import { countryFlag, countryList, countryName } from './countries.js';
+import { countryFlag, countryList, countryName, normalizeCountryCode } from './countries.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   const setupNotice = document.getElementById('account-setup-notice');
@@ -407,12 +407,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (countrySelect.options.length < 2) {
       countryList().forEach(({ code, name }) => countrySelect.add(new Option(`${countryFlag(code)} ${name}`, code)));
     }
-    countrySelect.value = profile?.country || '';
+    const profileCountry = normalizeCountryCode(profile?.country);
+    countrySelect.value = profileCountry;
     const flag = document.getElementById('profile-flag');
-    flag.hidden = !profile?.country;
-    flag.textContent = countryFlag(profile?.country);
-    flag.title = countryName(profile?.country);
-    if (!profile?.country) setStatus(document.getElementById('profile-status'), 'Please select your country to continue.', true);
+    flag.hidden = !profileCountry;
+    flag.textContent = countryFlag(profileCountry);
+    flag.title = countryName(profileCountry);
+    if (!profileCountry) setStatus(document.getElementById('profile-status'), 'Please select your country to continue.', true);
     const shownName = profile?.display_name || user.user_metadata?.full_name || user.email || 'there';
     document.getElementById('profile-name').value = profile?.display_name || user.user_metadata?.full_name || '';
     document.getElementById('profile-username').value = profile?.username || '';
@@ -432,7 +433,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('account-toolbar-verified').hidden = !profile?.phone;
     staffLink.hidden = profile?.role !== 'staff';
 
-    const complete = Boolean(profile?.country && (profile?.display_name || user.user_metadata?.full_name));
+    const complete = Boolean(profileCountry && (profile?.display_name || user.user_metadata?.full_name));
     document.getElementById('summary-avatar').src = document.getElementById('profile-avatar').src;
     const coverImage = document.getElementById('summary-cover-image');
     const coverImageUrl = profileImageUrl(profile?.cover_path);
@@ -440,9 +441,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (coverImageUrl) coverImage.src = coverImageUrl;
     else coverImage.removeAttribute('src');
     const summaryFlag = document.getElementById('summary-flag');
-    summaryFlag.hidden = !profile?.country;
-    summaryFlag.textContent = countryFlag(profile?.country);
-    summaryFlag.title = countryName(profile?.country);
+    summaryFlag.hidden = !profileCountry;
+    summaryFlag.textContent = countryFlag(profileCountry);
+    summaryFlag.title = countryName(profileCountry);
     document.getElementById('summary-name').textContent = shownName;
     if (profile?.phone) {
       const tick = document.createElement('span');
@@ -453,7 +454,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     document.getElementById('summary-meta').textContent = [
       profile?.username && `@${profile.username}`,
-      countryName(profile?.country)
+      countryName(profileCountry)
     ].filter(Boolean).join(' · ') || 'Onchari Group member';
     document.getElementById('summary-role').hidden = profile?.role !== 'staff';
     editingProfile = editingProfile && complete;

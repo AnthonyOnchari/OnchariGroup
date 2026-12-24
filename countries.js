@@ -2,11 +2,19 @@ const codes = 'AF AL DZ AD AO AG AR AM AU AT AZ BS BH BD BB BY BE BZ BJ BT BO BA
 
 const names = new Intl.DisplayNames(['en'], { type: 'region' });
 
-export const countryName = (code) => (code ? names.of(code) : '');
+export const normalizeCountryCode = (code) => (typeof code === 'string' ? code.trim().toUpperCase() : '');
 
-export const countryFlag = (code) => (code && /^[A-Z]{2}$/.test(code)
-  ? String.fromCodePoint(...[...code].map((c) => 127397 + c.charCodeAt(0)))
-  : '');
+export const countryName = (code) => {
+  const normalizedCode = normalizeCountryCode(code);
+  return normalizedCode ? names.of(normalizedCode) : '';
+};
+
+export const countryFlag = (code) => {
+  const normalizedCode = normalizeCountryCode(code);
+  return /^[A-Z]{2}$/.test(normalizedCode)
+    ? String.fromCodePoint(...[...normalizedCode].map((c) => 127397 + c.charCodeAt(0)))
+    : '';
+};
 
 export const countryList = () => codes
   .map((code) => ({ code, name: names.of(code) }))
