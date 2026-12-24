@@ -1,6 +1,7 @@
 import chatLogoUrl from "./assets/logo/logo-white-160.png";
 import { supabase, supabaseConfigured } from './supabase-client.js';
 import { getAssistantReply } from './lib/assistant.js';
+import { isChristmasGreetingActive, isChristmasHatActive } from './lib/seasonal.js';
 
 const assetUrls = import.meta.glob("./assets/*.{jpg,svg,webp}", { eager: true, query: "?url", import: "default" });
 const assetUrl = (name) => assetUrls[`./assets/${name}`] || `assets/${name}`;
@@ -23,9 +24,80 @@ const loadGalleryPhotos = (gallery) => {
   });
 };
 
+const revealHomeAfterImagesLoad = () => {
+  const images = [...document.querySelectorAll('main img')];
+  images.forEach((image) => { image.loading = 'eager'; });
+  const imageLoads = Promise.all(images.map((image) => {
+    if (image.complete) return Promise.resolve();
+    return new Promise((resolve) => {
+      image.addEventListener('load', resolve, { once: true });
+      image.addEventListener('error', resolve, { once: true });
+    });
+  }));
+  const fallback = new Promise((resolve) => window.setTimeout(resolve, 10000));
+  return Promise.race([imageLoads, fallback]).then(() => {
+    document.documentElement.classList.remove('home-images-loading');
+  });
+};
+
+const showChristmasGreeting = () => {
+  if (!isChristmasGreetingActive() || document.body.dataset.page === 'admin') return;
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'christmas-greeting-backdrop';
+  const popup = document.createElement('section');
+  popup.className = 'christmas-greeting';
+  popup.setAttribute('role', 'dialog');
+  popup.setAttribute('aria-modal', 'true');
+  popup.setAttribute('aria-labelledby', 'christmas-greeting-title');
+  const icon = document.createElement('span');
+  icon.className = 'christmas-greeting-icon';
+  icon.setAttribute('aria-hidden', 'true');
+  icon.textContent = '🎄';
+  const title = document.createElement('h2');
+  title.id = 'christmas-greeting-title';
+  title.textContent = 'Merry Christmas!';
+  const message = document.createElement('p');
+  message.textContent = 'May your day be filled with joy, peace, and the people who make it special. Wishing you a bright Christmas from Onchari Group.';
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'christmas-greeting-close';
+  close.setAttribute('aria-label', 'Close Christmas greeting');
+  close.textContent = '×';
+  const background = [...document.body.children];
+  const previousFocus = document.activeElement;
+  const closePopup = () => {
+    backdrop.remove();
+    background.forEach((element) => { element.inert = false; });
+    document.removeEventListener('keydown', handleKeydown);
+    if (previousFocus instanceof HTMLElement) previousFocus.focus();
+  };
+  const handleKeydown = (event) => {
+    if (event.key === 'Escape') closePopup();
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      close.focus();
+    }
+  };
+  close.addEventListener('click', closePopup);
+  backdrop.addEventListener('click', (event) => {
+    if (event.target === backdrop) closePopup();
+  });
+  document.addEventListener('keydown', handleKeydown);
+  popup.append(icon, title, message, close);
+  backdrop.append(popup);
+  background.forEach((element) => { element.inert = true; });
+  document.body.append(backdrop);
+  close.focus();
+};
+
 document.addEventListener('DOMContentLoaded', () => {
   const body = document.body;
   const page = body.dataset.page;
+
+  if (isChristmasHatActive()) body.classList.add('christmas-logo-hat');
+  const pageReady = page === 'home' ? revealHomeAfterImagesLoad() : Promise.resolve();
+  pageReady.then(showChristmasGreeting);
 
   const navLinks = document.querySelectorAll('.nav-links a, .mobile-menu a');
   navLinks.forEach((link) => {

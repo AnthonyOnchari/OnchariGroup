@@ -44,6 +44,150 @@ body {
   line-height: 1.6;
 }
 
+html.home-images-loading {
+  overflow: hidden;
+}
+
+html.home-images-loading body > *:not(.home-image-loader) {
+  filter: blur(8px) brightness(0.82);
+  pointer-events: none;
+  user-select: none;
+}
+
+html.home-images-loading .home-image-loader {
+  position: fixed;
+  z-index: 10000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(31, 23, 24, 0.22);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.home-image-loader {
+  display: none;
+}
+
+.home-image-loader-card {
+  width: min(360px, 100%);
+  padding: 28px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 20px;
+  background: rgba(255, 250, 246, 0.88);
+  box-shadow: 0 18px 48px rgba(17, 23, 31, 0.2);
+  color: var(--ink);
+  text-align: center;
+  backdrop-filter: blur(12px);
+}
+
+.home-image-loader-spinner {
+  display: block;
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 16px;
+  border: 3px solid rgba(201, 141, 76, 0.28);
+  border-top-color: #a8202b;
+  border-radius: 50%;
+  animation: home-image-loader-spin 0.8s linear infinite;
+}
+
+.home-image-loader-card p {
+  margin: 0 0 6px;
+  color: #7f1f29;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.home-image-loader-card span:last-child {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.christmas-greeting-backdrop {
+  position: fixed;
+  z-index: 2000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(57, 14, 21, 0.36);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.christmas-greeting {
+  position: relative;
+  width: min(390px, 100%);
+  padding: 30px 26px 26px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 22px;
+  background: linear-gradient(145deg, #fff5f1, #fffdf9 78%);
+  box-shadow: 0 22px 64px rgba(36, 8, 14, 0.3);
+  color: var(--ink);
+  text-align: center;
+}
+
+.christmas-greeting::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 8px;
+  background: linear-gradient(90deg, #7d1422, #c82f3c, #e5b878);
+  content: "";
+}
+
+.christmas-greeting-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 12px;
+  place-items: center;
+  border-radius: 50%;
+  background: #f9e3df;
+  font-size: 1.65rem;
+}
+
+.christmas-greeting h2 {
+  margin: 0 24px 10px;
+  color: #8f1d2a;
+  font-size: 1.45rem;
+  line-height: 1.2;
+}
+
+.christmas-greeting p {
+  margin: 0;
+  color: #55454a;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.christmas-greeting-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(141, 29, 42, 0.08);
+  color: #8f1d2a;
+  cursor: pointer;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+@keyframes home-image-loader-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-image-loader-spinner { animation: none; }
+}
+
 img {
   max-width: 100%;
   display: block;
@@ -81,12 +225,25 @@ button, input, textarea, select {
 }
 
 .brand {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 10px;
   font-weight: 700;
   font-size: 1.1rem;
   letter-spacing: 0.02em;
+}
+
+.christmas-logo-hat .site-header .brand::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 2px;
+  left: 0;
+  width: 28px;
+  height: 28px;
+  background: url("assets/logo/christmas-hat.svg") center / contain no-repeat;
+  pointer-events: none;
 }
 
 .brand-mark {
