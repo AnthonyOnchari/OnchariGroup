@@ -7055,3 +7055,318 @@ body[data-page="admin"] .assistant-quality-note {
     transition-duration: 0.01ms !important;
   }
 }
+
+@media (max-width: 760px) {
+  body[data-page="account"] {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .site-header.account-toolbar-docked .navbar {
+    gap: 6px;
+  }
+
+  .site-header.account-toolbar-docked .brand {
+    gap: 5px;
+  }
+
+  .site-header.account-toolbar-docked .brand-logo {
+    width: 34px;
+    height: 34px;
+  }
+
+  .site-header.account-toolbar-docked .brand > span {
+    display: none;
+  }
+
+  .account-toolbar.is-header-docked .account-toolbar-identity {
+    max-width: 128px;
+  }
+
+  .account-toolbar-profile.user-chip {
+    gap: 5px;
+    padding: 3px 7px 3px 3px;
+  }
+
+  .account-toolbar-profile .user-chip-avatar-wrap,
+  .account-toolbar-profile .user-chip-avatar {
+    width: 32px;
+    height: 32px;
+  }
+
+  .account-toolbar-profile .user-chip-label {
+    min-width: 40px;
+    max-width: 50px;
+  }
+
+  .account-toolbar-profile .verified-tick {
+    width: 14px;
+    height: 14px;
+    font-size: 0.58rem;
+  }
+
+  .account-toolbar.is-header-docked .account-dashboard-actions > * {
+    min-height: 30px;
+    padding: 0.32rem 0.42rem;
+    font-size: 0.66rem;
+    white-space: nowrap;
+  }
+
+  body[data-page="account"] .account-toolbar-profile .user-chip-label {
+    font-size: 0.68rem;
+  }
+
+  body[data-page="account"] .account-section-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    overflow: visible;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  body[data-page="account"] .account-section-nav a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 42px;
+    padding: 6px 5px;
+    border: 1px solid rgba(27, 48, 42, 0.1);
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 4px 12px rgba(24, 42, 35, 0.045);
+    color: #34443c;
+    font-size: 0.69rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+    transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  body[data-page="account"] .account-section-nav a:hover {
+    border-color: #c9dcca;
+    background: #f5f9f5;
+    color: #174f40;
+    box-shadow: 0 6px 16px rgba(24, 42, 35, 0.08);
+  }
+
+  body[data-page="account"] .account-section-nav a:focus-visible {
+    outline: 2px solid #23664f;
+    outline-offset: 2px;
+  }
+
+  body[data-page="account"] #summary-name .verified-tick,
+  body[data-page="account"] .profile-name-row > .profile-verified {
+    width: 16px;
+    height: 16px;
+    font-size: 0.6rem;
+  }
+
+  body[data-page="account"] #summary-name .verified-tick {
+    margin-left: 7px;
+    vertical-align: middle;
+  }
+
+  body[data-page="account"] .profile-summary {
+    padding: 14px 12px 16px;
+    border-radius: 14px;
+  }
+
+  body[data-page="account"] .profile-social-head {
+    grid-template-columns: clamp(64px, 18vw, 72px) minmax(0, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  body[data-page="account"] .profile-social-avatar .profile-avatar-wrap,
+  body[data-page="account"] .profile-social-avatar .profile-avatar {
+    width: clamp(64px, 18vw, 72px);
+    height: clamp(64px, 18vw, 72px);
+  }
+
+  body[data-page="account"] .profile-name-row {
+    margin: 0 0 6px;
+  }
+
+  body[data-page="account"] .profile-name-row h3 {
+    font-size: 1.05rem;
+  }
+
+  body[data-page="account"] .profile-stats {
+    gap: 4px;
+    margin: 8px 0 7px;
+  }
+
+  body[data-page="account"] .profile-stats div {
+    padding: 6px 4px;
+    border-radius: 8px;
+  }
+
+  body[data-page="account"] .profile-stats strong {
+    font-size: 0.88rem;
+  }
+
+  body[data-page="account"] .profile-stats span {
+    font-size: 0.65rem;
+  }
+
+  body[data-page="account"] .profile-social-meta,
+  body[data-page="account"] .profile-social-bio {
+    font-size: 0.73rem;
+    line-height: 1.4;
+  }
+
+  body[data-page="account"] .profile-summary-actions {
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  body[data-page="account"] .profile-summary-actions .button,
+  body[data-page="account"] .profile-summary-actions .button-ghost {
+    min-height: 36px;
+    padding: 0.42rem 0.35rem;
+    font-size: 0.68rem;
+    line-height: 1.2;
+  }
+
+  body[data-page="account"] .profile-highlights {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    overflow: visible;
+    margin: 4px 0 14px;
+    padding: 4px 0 8px;
+  }
+
+  body[data-page="account"] .profile-highlight {
+    min-width: 0;
+    gap: 4px;
+    font-size: 0.62rem;
+  }
+
+  body[data-page="account"] .profile-highlight-ring {
+    width: clamp(46px, 14vw, 56px);
+    height: clamp(46px, 14vw, 56px);
+  }
+
+  body[data-page="account"] .profile-highlight-ring img {
+    width: calc(100% - 8px);
+    height: calc(100% - 8px);
+  }
+
+  body[data-page="account"] .profile-grid-tab {
+    height: 42px;
+    font-size: 0.64rem;
+  }
+
+  body[data-page="account"] .account-resource-card {
+    min-height: 0;
+    padding: 14px;
+  }
+
+  body[data-page="account"] .account-resource-card .account-section-heading {
+    align-items: center;
+    flex-direction: row;
+    gap: 8px;
+    margin-bottom: 9px;
+  }
+
+  body[data-page="account"] .account-resource-card .account-section-heading h2 {
+    font-size: 1rem;
+    line-height: 1.25;
+  }
+
+  body[data-page="account"] .account-resource-card .account-section-link {
+    padding: 6px 8px;
+    font-size: 0.66rem;
+    text-align: center;
+    white-space: normal;
+  }
+
+  body[data-page="account"] .account-empty-state {
+    min-height: 76px;
+    gap: 4px;
+    padding: 11px 0 2px;
+  }
+
+  body[data-page="account"] .account-empty-state-copy h3 {
+    font-size: 0.82rem;
+  }
+
+  body[data-page="account"] .account-empty-state-copy p {
+    font-size: 0.72rem;
+    line-height: 1.45;
+  }
+
+  body[data-page="account"] .account-empty-state-action,
+  body[data-page="account"] .account-help-link {
+    font-size: 0.7rem;
+  }
+
+  body[data-page="account"] .account-help-card {
+    gap: 12px;
+    padding: 12px 0;
+  }
+
+  body[data-page="account"] .account-help-card h2 {
+    font-size: 0.88rem;
+  }
+
+  body[data-page="account"] .account-help-card p {
+    font-size: 0.72rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .site-header.account-toolbar-docked .brand-logo {
+    width: 30px;
+    height: 30px;
+  }
+
+  .account-toolbar-profile.user-chip {
+    gap: 4px;
+    padding-right: 5px;
+  }
+
+  .account-toolbar-profile .user-chip-avatar-wrap,
+  .account-toolbar-profile .user-chip-avatar {
+    width: 30px;
+    height: 30px;
+  }
+
+  .account-toolbar-profile .user-chip-label {
+    min-width: 44px;
+  }
+
+  .site-header.account-toolbar-docked .nav-actions,
+  .account-toolbar.is-header-docked .account-dashboard-actions {
+    gap: 4px;
+  }
+
+  .account-toolbar.is-header-docked .account-toolbar-identity {
+    max-width: 98px;
+  }
+
+  .account-toolbar.is-header-docked .account-dashboard-actions > * {
+    padding: 0.28rem 0.2rem;
+    font-size: 0.6rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .account-page .account-container {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding-top: 8px;
+  }
+
+  .account-page .account-dashboard {
+    padding: 12px 8px 32px;
+  }
+}
