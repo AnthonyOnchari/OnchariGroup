@@ -20,7 +20,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const mobileToggle = headerActions.querySelector('.mobile-toggle');
   const toolbarIdentity = accountToolbar.querySelector('.account-toolbar-identity');
   const toolbarActions = accountToolbar.querySelector('.account-dashboard-actions');
-  const profileSectionLink = document.querySelector('.account-section-nav a[href="#profile-card"]');
   let session = null;
   let activeBooking = null;
   let messageChannel = null;
@@ -201,7 +200,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  const avatarUrl = (path) => path ? supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl : '';
+  const profileImageUrl = (path) => path ? supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl : '';
   const initialsAvatar = (name) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'><rect width='96' height='96' fill='#0f6b5c'/><text x='48' y='62' font-size='42' text-anchor='middle' fill='#fff' font-family='sans-serif'>${(name || '?').trim().charAt(0).toUpperCase().replace(/[^A-Z0-9]/gi, '?')}</text></svg>`)}`;
 
   const attachReceipt = (booking, card) => {
@@ -254,7 +253,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     document.getElementById('stat-saved').textContent = String(data.length);
     document.getElementById('profile-stat-saved').textContent = String(data.length);
-    renderProfileGrid([], data);
     data.forEach((item) => {
       const card = document.createElement('article');
       card.className = 'account-booking-card';
@@ -276,57 +274,6 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       card.append(open, remove);
       container.appendChild(card);
-    });
-  };
-
-  const renderProfileGrid = (bookings = [], savedItems = []) => {
-    const grid = document.getElementById('profile-project-grid');
-    if (!grid) return;
-    const activeTab = document.querySelector('.profile-grid-tab.is-active')?.dataset.profileTab || 'projects';
-    const deliverables = bookings.flatMap((booking) =>
-      (booking.deliverables || []).map((file) => ({
-        title: file.title || booking.project_title || booking.service,
-        image: file.file_path ? supabase.storage.from('customer-deliverables').getPublicUrl(file.file_path).data.publicUrl : ''
-      }))
-    ).filter((item) => item.image);
-
-    const fallbackImages = [
-      ['Website design', new URL('./assets/WorksPhotos/001.jpg', import.meta.url).href],
-      ['Photography', new URL('./assets/WorksPhotos/010.jpg', import.meta.url).href],
-      ['Brand creative', new URL('./assets/WorksPhotos/002.jpg', import.meta.url).href],
-      ['Property marketing', new URL('./assets/WorksPhotos/014.jpg', import.meta.url).href],
-      ['Videography', new URL('./assets/WorksPhotos/003.jpg', import.meta.url).href],
-      ['Graphic design', new URL('./assets/WorksPhotos/004.jpg', import.meta.url).href]
-    ];
-    const projectItems = deliverables.length
-      ? deliverables
-      : fallbackImages.map(([title, image]) => ({ title, image }));
-    const savedItemsForGrid = savedItems.map((item) => ({
-      title: item.project_title || item.service,
-      image: new URL('./assets/WorksPhotos/006.jpg', import.meta.url).href
-    }));
-    const items = activeTab === 'saved' ? savedItemsForGrid : projectItems;
-    grid.replaceChildren();
-    if (!items.length) {
-      addText(grid, 'p', 'account-empty-note', activeTab === 'saved'
-        ? 'Your saved projects will appear here.'
-        : 'Your project gallery will appear here.');
-      grid.classList.add('is-empty');
-      return;
-    }
-    grid.classList.remove('is-empty');
-    items.slice(0, 12).forEach((item) => {
-      const card = document.createElement('article');
-      card.className = 'profile-project-card';
-      const image = document.createElement('img');
-      image.src = item.image;
-      image.alt = item.title;
-      image.loading = 'lazy';
-      const caption = document.createElement('span');
-      caption.className = 'profile-project-caption';
-      caption.textContent = item.title;
-      card.append(image, caption);
-      grid.appendChild(card);
     });
   };
 
@@ -352,7 +299,6 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('stat-spent').textContent = formatAmount(paidInvoices.reduce((sum, d) => sum + Number(d.amount), 0), 'KES');
     document.getElementById('profile-stat-projects').textContent = String(data.length);
     document.getElementById('profile-stat-payments').textContent = String(paidInvoices.length);
-    renderProfileGrid(data);
     if (!data.length) {
       addEmptyState(bookingsContainer, {
         title: 'No projects yet',
@@ -441,7 +387,22 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const user = session.user;
-    const { data: profile } = await supabase.from('profiles').select('display_name, role, phone, username, avatar_path, country').eq('id', user.id).maybeSingle();
+    const profileColumns = 'display_name, role, phone, username, avatar_path, country';
+    let coverPhotoAvailable = true;
+    let { data: profile, error: profileError } = await supabase.from('profiles').select(`${profileColumns}, cover_path`).eq('id', user.id).maybeSingle();
+    if (profileError?.code === '42703' && profileError.message.includes('profiles.cover_path')) {
+      const fallback = await supabase.from('profiles').select(profileColumns).eq('id', user.id).maybeSingle();
+      profile = fallback.data;
+      profileError = fallback.error;
+      coverPhotoAvailable = false;
+    }
+    if (profileError) {
+      setStatus(dashboardStatus, `Could not load your account profile: ${profileError.message}`, true);
+      return;
+    }
+    document.getElementById('profile-cover-label').hidden = !coverPhotoAvailable;
+    document.getElementById('profile-cover-input').disabled = !coverPhotoAvailable;
+    document.getElementById('profile-cover-notice').hidden = coverPhotoAvailable;
     const countrySelect = document.getElementById('profile-country');
     if (countrySelect.options.length < 2) {
       countryList().forEach(({ code, name }) => countrySelect.add(new Option(`${countryFlag(code)} ${name}`, code)));
@@ -457,7 +418,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('profile-username').value = profile?.username || '';
     document.getElementById('profile-phone').value = profile?.phone || '';
     document.getElementById('profile-email').value = user.email || '';
-    const shownAvatar = avatarUrl(profile?.avatar_path) || user.user_metadata?.avatar_url || initialsAvatar(shownName);
+    const shownAvatar = profileImageUrl(profile?.avatar_path) || user.user_metadata?.avatar_url || initialsAvatar(shownName);
     document.getElementById('profile-avatar').src = shownAvatar;
     document.getElementById('account-toolbar-avatar').src = shownAvatar;
     document.getElementById('account-toolbar-name').textContent = shownName.split(' ')[0];
@@ -473,6 +434,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const complete = Boolean(profile?.country && (profile?.display_name || user.user_metadata?.full_name));
     document.getElementById('summary-avatar').src = document.getElementById('profile-avatar').src;
+    const coverImage = document.getElementById('summary-cover-image');
+    const coverImageUrl = profileImageUrl(profile?.cover_path);
+    coverImage.hidden = !coverImageUrl;
+    if (coverImageUrl) coverImage.src = coverImageUrl;
+    else coverImage.removeAttribute('src');
     const summaryFlag = document.getElementById('summary-flag');
     summaryFlag.hidden = !profile?.country;
     summaryFlag.textContent = countryFlag(profile?.country);
@@ -493,7 +459,6 @@ document.addEventListener('DOMContentLoaded', () => {
     editingProfile = editingProfile && complete;
     document.getElementById('profile-summary').hidden = !complete || editingProfile;
     document.getElementById('profile-card').hidden = complete && !editingProfile;
-    if (profileSectionLink) profileSectionLink.href = complete && !editingProfile ? '#profile-summary' : '#profile-card';
     if (run !== renderRun) return;
     await Promise.all([renderBookings(), renderSaved()]);
   };
@@ -521,7 +486,6 @@ document.addEventListener('DOMContentLoaded', () => {
     editingProfile = true;
     document.getElementById('profile-summary').hidden = true;
     document.getElementById('profile-card').hidden = false;
-    if (profileSectionLink) profileSectionLink.href = '#profile-card';
     setStatus(document.getElementById('profile-status'), '');
   });
 
@@ -540,48 +504,39 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  document.querySelectorAll('.profile-grid-tab').forEach((tab) => {
-    tab.addEventListener('click', async () => {
-      document.querySelectorAll('.profile-grid-tab').forEach((item) => {
-        item.classList.toggle('is-active', item === tab);
-        item.setAttribute('aria-selected', item === tab ? 'true' : 'false');
-      });
-      if (tab.dataset.profileTab === 'saved' && session?.user) {
-        const { data } = await supabase
-          .from('saved_items')
-          .select('id, service, project_title, created_at')
-          .eq('owner_id', session.user.id)
-          .order('created_at', { ascending: false });
-        renderProfileGrid([], data || []);
-      } else {
-        renderProfileGrid([], []);
+  const bindProfileImageUpload = (inputId, profileColumn, imagePrefix, successMessage) => {
+    const input = document.getElementById(inputId);
+    input.addEventListener('change', async () => {
+      const file = input.files[0];
+      const status = document.getElementById('profile-status');
+      if (!file) return;
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+        setStatus(status, 'Choose a JPG, PNG or WebP image under 2 MB.', true);
+        input.value = '';
+        return;
       }
+      const path = `${session.user.id}/${imagePrefix}-${Date.now()}.${file.type.split('/')[1]}`;
+      setStatus(status, 'Uploading photo…');
+      const { error: uploadError } = await supabase.storage.from('avatars').upload(path, file, { contentType: file.type });
+      if (uploadError) {
+        setStatus(status, uploadError.message, true);
+        input.value = '';
+        return;
+      }
+      const { error: updateError } = await supabase.from('profiles').update({ [profileColumn]: path }).eq('id', session.user.id);
+      if (updateError) {
+        setStatus(status, updateError.message, true);
+        input.value = '';
+        return;
+      }
+      input.value = '';
+      setStatus(status, successMessage);
+      await renderSession(session);
     });
-  });
+  };
 
-  document.getElementById('profile-avatar-input').addEventListener('change', async (event) => {
-    const file = event.target.files[0];
-    const status = document.getElementById('profile-status');
-    if (!file) return;
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
-      setStatus(status, 'Choose a JPG, PNG or WebP image under 2 MB.', true);
-      return;
-    }
-    const path = `${session.user.id}/avatar-${Date.now()}.${file.type.split('/')[1]}`;
-    setStatus(status, 'Uploading photo…');
-    const { error } = await supabase.storage.from('avatars').upload(path, file, { contentType: file.type });
-    if (error) {
-      setStatus(status, error.message, true);
-      return;
-    }
-    const { error: updateError } = await supabase.from('profiles').update({ avatar_path: path }).eq('id', session.user.id);
-    if (updateError) {
-      setStatus(status, updateError.message, true);
-      return;
-    }
-    setStatus(status, 'Photo updated.');
-    await renderSession(session);
-  });
+  bindProfileImageUpload('profile-avatar-input', 'avatar_path', 'avatar', 'Photo updated.');
+  bindProfileImageUpload('profile-cover-input', 'cover_path', 'cover', 'Cover photo updated.');
 
   document.getElementById('google-sign-in').addEventListener('click', async () => {
     const button = document.getElementById('google-sign-in');

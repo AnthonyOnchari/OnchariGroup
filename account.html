@@ -81,60 +81,55 @@
                       <img id="account-toolbar-avatar" class="user-chip-avatar" alt="" />
                       <span id="account-toolbar-flag" class="user-chip-flag" hidden></span>
                     </span>
-                    <span id="account-toolbar-name" class="user-chip-label"></span>
-                    <span id="account-toolbar-verified" class="verified-tick" hidden aria-label="Phone number added">✓</span>
+                    <span class="account-toolbar-profile-copy">
+                      <span class="account-toolbar-profile-caption">Account</span>
+                      <span class="account-toolbar-name-row">
+                        <span id="account-toolbar-name" class="user-chip-label"></span>
+                        <span id="account-toolbar-verified" class="verified-tick" hidden aria-label="Phone number added">✓</span>
+                      </span>
+                    </span>
                   </a>
                 </div>
                 <div class="account-dashboard-actions">
                   <a id="staff-workspace-link" class="button-ghost" href="admin.html" hidden>Staff workspace</a>
-                  <button id="account-sign-out" class="button-ghost" type="button">Sign out</button>
+                  <button id="account-sign-out" class="button-ghost account-sign-out-button" type="button" aria-label="Sign out" title="Sign out">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 17l5-5-5-5M15 12H3m9-7h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-6" /></svg>
+                    <span class="account-sign-out-label">Sign out</span>
+                  </button>
                 </div>
               </div>
             </div>
-            <div class="account-sticky-region">
-              <nav class="account-section-nav" aria-label="Account sections">
-                <a href="#account-overview">Account</a>
-                <a href="#profile-card">Your profile</a>
-                <a href="#account-projects">Projects</a>
-                <a href="#account-purchases-section">Payments &amp; receipts</a>
-                <a href="#account-saved-section">Saved requests</a>
-              </nav>
-            </div>
-            <section id="profile-summary" class="profile-summary" aria-label="Account overview" hidden>
-              <div class="profile-social-head">
-                <div class="profile-social-avatar">
-                  <div class="profile-avatar-wrap"><img id="summary-avatar" class="profile-avatar" alt="" /><span id="summary-flag" class="profile-flag" hidden></span></div>
-                </div>
-                <div class="profile-social-info">
-                  <div class="profile-name-row">
-                    <h3 id="summary-name"></h3>
-                    <span id="summary-role" class="profile-verified" hidden aria-label="Verified account">✓</span>
+            <section id="profile-summary" class="account-profile-card" aria-label="Account overview" hidden>
+              <div class="account-profile-cover" aria-label="Onchari Group creative and digital studio">
+                <img id="summary-cover-image" class="account-profile-cover-image" alt="" hidden />
+                <span class="account-profile-cover-brand">ONCHARI GROUP</span>
+                <span class="account-profile-cover-caption">CREATIVE · DIGITAL · VISUAL</span>
+              </div>
+              <div class="account-profile-body">
+                <div class="account-profile-top">
+                  <div class="account-profile-avatar">
+                    <div class="profile-avatar-wrap"><img id="summary-avatar" class="profile-avatar" alt="" /><span id="summary-flag" class="profile-flag" hidden></span></div>
                   </div>
-                  <div class="profile-stats" aria-label="Profile activity">
+                  <a class="button account-profile-primary" href="booking.html">Start a project</a>
+                </div>
+                <div class="account-profile-details">
+                  <div class="account-profile-name">
+                    <h3 id="summary-name"></h3>
+                    <span id="summary-role" class="profile-verified" hidden aria-label="Staff account">✓</span>
+                  </div>
+                  <p id="summary-meta" class="account-profile-meta"></p>
+                  <p class="account-profile-bio">Manage your bookings, saved requests, payments, and project updates in one place.</p>
+                  <div class="account-profile-actions">
+                    <button id="edit-profile" class="button-ghost" type="button">Edit profile</button>
+                    <button class="button-ghost" type="button" id="share-profile-button">Share profile</button>
+                  </div>
+                  <div class="account-profile-stats" aria-label="Account activity">
                     <div><strong id="profile-stat-projects">0</strong><span>projects</span></div>
                     <div><strong id="profile-stat-payments">0</strong><span>payments</span></div>
                     <div><strong id="profile-stat-saved">0</strong><span>saved</span></div>
                   </div>
-                  <p id="summary-meta" class="profile-social-meta"></p>
-                  <p class="profile-social-bio">Manage your bookings, saved requests, and project updates in one place.</p>
-                  <div class="profile-summary-actions">
-                    <a class="button profile-social-link" href="booking.html">Start a project</a>
-                    <button id="edit-profile" class="button-ghost" type="button">Edit profile</button>
-                    <button class="button-ghost" type="button" id="share-profile-button">Share profile</button>
-                  </div>
                 </div>
               </div>
-              <div class="profile-highlights" aria-label="Profile highlights">
-                <a class="profile-highlight" href="service.html"><span class="profile-highlight-ring"><img src="assets/WorksPhotos/001.jpg" alt="" /></span><strong>Websites</strong></a>
-                <a class="profile-highlight" href="service.html"><span class="profile-highlight-ring"><img src="assets/WorksPhotos/010.jpg" alt="" /></span><strong>Photography</strong></a>
-                <a class="profile-highlight" href="service.html"><span class="profile-highlight-ring"><img src="assets/WorksPhotos/002.jpg" alt="" /></span><strong>Property</strong></a>
-                <a class="profile-highlight" href="service.html"><span class="profile-highlight-ring"><img src="assets/WorksPhotos/014.jpg" alt="" /></span><strong>Branding</strong></a>
-              </div>
-              <div class="profile-grid-tabs" role="tablist" aria-label="Profile sections">
-                <button class="profile-grid-tab is-active" type="button" role="tab" aria-selected="true" data-profile-tab="projects"><span aria-hidden="true">▦</span><span>Projects</span></button>
-                <button class="profile-grid-tab" type="button" role="tab" aria-selected="false" data-profile-tab="saved"><span aria-hidden="true">▣</span><span>Saved</span></button>
-              </div>
-              <div id="profile-project-grid" class="profile-project-grid" aria-live="polite"></div>
             </section>
             <section class="account-metrics" aria-label="Account activity">
               <div class="admin-stats">
@@ -147,8 +142,13 @@
             <section class="profile-card" id="profile-card" aria-labelledby="profile-title">
               <div class="profile-avatar-block">
                 <div class="profile-avatar-wrap"><img id="profile-avatar" class="profile-avatar" alt="Your profile picture" /><span id="profile-flag" class="profile-flag" hidden></span></div>
-                <label class="button-ghost profile-avatar-button" for="profile-avatar-input">Change photo</label>
+                <div class="profile-photo-actions">
+                  <label class="button-ghost profile-avatar-button" for="profile-avatar-input">Change photo</label>
+                  <label id="profile-cover-label" class="button-ghost profile-avatar-button" for="profile-cover-input">Change cover photo</label>
+                </div>
                 <input id="profile-avatar-input" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+                <input id="profile-cover-input" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+                <p id="profile-cover-notice" class="profile-cover-notice" role="status" hidden>Cover photo upload needs the latest account database migration.</p>
               </div>
               <form id="profile-form" class="profile-form">
                 <div class="account-section-heading">

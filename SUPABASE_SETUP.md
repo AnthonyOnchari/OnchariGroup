@@ -4,7 +4,7 @@
 
 1. Create a Supabase project.
 2. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the project's API settings. The anon/publishable key is intended for browser use with row-level security; never put a service-role key in this site.
-3. Run every SQL file in `supabase/migrations/` in filename order, once each in the Supabase SQL editor. This includes the standalone customer contact-message inbox and its row-level security policies.
+3. Run every SQL file in `supabase/migrations/` in filename order, once each in the Supabase SQL editor. This includes the profile cover-photo field and upload permissions, plus the standalone customer contact-message inbox and its row-level security policies.
 4. In Authentication settings, enable Google OAuth and Phone/SMS, configure the Google OAuth client and an SMS provider, then allow the local URLs you use (for example, `http://localhost:5173/**`, `http://localhost:5174/**`, and their `127.0.0.1` equivalents) plus your production site's page URLs as redirect URLs. If Vite selects another port, add that exact origin and port too. In Google Cloud, add your Supabase project's `/auth/v1/callback` URL as an authorized redirect URI. Contact messages use Google's account selector and return to the page where the customer started sign-in.
 5. Run `npm run dev` for local testing and `npm run build` for production output.
 
