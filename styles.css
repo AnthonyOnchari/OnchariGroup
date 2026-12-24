@@ -6817,6 +6817,112 @@ body[data-page="admin"] .field label {
   color: #42584a;
 }
 
+body[data-page="admin"] .assistant-quality {
+  max-width: 1000px;
+}
+
+body[data-page="admin"] #assistant-evaluation-status:not(:empty) {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 18px;
+  padding: 9px 13px;
+  border: 1px solid #dce8df;
+  border-radius: 9px;
+  background: #fff;
+  color: #4a6654;
+}
+
+body[data-page="admin"] #assistant-evaluation-status.is-error {
+  border-color: #efcaca;
+  background: #fff8f8;
+  color: #a23a3a;
+}
+
+body[data-page="admin"] .assistant-evaluation-summary {
+  max-width: 340px;
+  margin: 0 0 8px;
+}
+
+body[data-page="admin"] .assistant-evaluation-summary .admin-stat {
+  min-height: 92px;
+}
+
+body[data-page="admin"] .assistant-evaluation-summary .admin-stat strong {
+  color: #245c3e;
+  font-size: 2rem;
+}
+
+body[data-page="admin"] .assistant-evaluation-time {
+  margin: 0 0 22px;
+  color: #75847a;
+  font-size: 0.78rem;
+}
+
+body[data-page="admin"] .assistant-evaluation-topics > h2,
+body[data-page="admin"] .assistant-evaluation-failures > h2 {
+  margin: 0 0 12px;
+  color: #20362a;
+  font-size: 1rem;
+}
+
+body[data-page="admin"] .assistant-evaluation-topic-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+body[data-page="admin"] .assistant-evaluation-topic {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #e0e8e1;
+  border-radius: 11px;
+  background: #fff;
+  color: #20362a;
+  font-size: 0.82rem;
+}
+
+body[data-page="admin"] .assistant-evaluation-topic span {
+  flex: none;
+  color: #75847a;
+}
+
+body[data-page="admin"] .assistant-evaluation-failures {
+  margin-top: 24px;
+  padding: 18px;
+  border: 1px solid #e0e8e1;
+  border-radius: 13px;
+  background: #fff;
+}
+
+body[data-page="admin"] .assistant-evaluation-failures ul {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding-left: 20px;
+  color: #20362a;
+}
+
+body[data-page="admin"] .assistant-evaluation-failures li span {
+  display: block;
+  margin-top: 4px;
+  color: #75847a;
+  font-size: 0.82rem;
+}
+
+body[data-page="admin"] .assistant-evaluation-success,
+body[data-page="admin"] .assistant-quality-note {
+  color: #75847a;
+  font-size: 0.84rem;
+  line-height: 1.6;
+}
+
+body[data-page="admin"] .assistant-quality-note {
+  max-width: 760px;
+  margin-top: 24px;
+}
+
 @media (max-width: 860px) {
   body[data-page="admin"] .console-bar {
     grid-template-columns: minmax(0, 1fr) auto;

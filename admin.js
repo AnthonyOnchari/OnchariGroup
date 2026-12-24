@@ -21,6 +21,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const contactTranscript = document.getElementById('admin-contact-transcript');
   const contactReplyForm = document.getElementById('admin-contact-reply');
   const contactReplyInput = document.getElementById('admin-contact-reply-input');
+  const assistantEvaluationStatus = document.getElementById('assistant-evaluation-status');
+  const assistantEvaluationResults = document.getElementById('assistant-evaluation-results');
+  const runAssistantEvaluation = document.getElementById('run-assistant-evaluation');
   let session = null;
   let activeBooking = null;
   let bookingRows = [];
@@ -40,6 +43,47 @@ document.addEventListener('DOMContentLoaded', () => {
     element.textContent = text;
     parent.appendChild(element);
     return element;
+  };
+
+  const renderAssistantEvaluation = (report) => {
+    assistantEvaluationResults.replaceChildren();
+
+    const summary = appendText(assistantEvaluationResults, 'div', 'admin-stats assistant-evaluation-summary', '');
+    const score = appendText(summary, 'div', 'admin-stat', '');
+    appendText(score, 'strong', '', `${report.passRate}%`);
+    appendText(score, 'span', '', `Benchmark pass rate · ${report.passed} of ${report.total} checks`);
+
+    const assessedAt = new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium', timeStyle: 'short' })
+      .format(new Date(report.generatedAt));
+    appendText(assistantEvaluationResults, 'p', 'assistant-evaluation-time', `Assessment run ${assessedAt}`);
+
+    const topics = appendText(assistantEvaluationResults, 'section', 'assistant-evaluation-topics', '');
+    appendText(topics, 'h2', '', 'Results by topic');
+    const topicGrid = appendText(topics, 'div', 'assistant-evaluation-topic-grid', '');
+    report.topics.forEach((topic) => {
+      const card = appendText(topicGrid, 'div', 'assistant-evaluation-topic', '');
+      appendText(card, 'strong', '', topic.topic);
+      appendText(card, 'span', '', `${topic.passRate}% · ${topic.passed}/${topic.total} checks`);
+    });
+
+    const failures = report.results.filter((result) => !result.passed);
+    if (failures.length) {
+      const section = appendText(assistantEvaluationResults, 'section', 'assistant-evaluation-failures', '');
+      appendText(section, 'h2', '', 'Questions to review');
+      const list = appendText(section, 'ul', '', '');
+      failures.forEach((failure) => {
+        const item = appendText(list, 'li', '', '');
+        appendText(item, 'strong', '', `${failure.topic}: ${failure.question}`);
+        appendText(item, 'span', '', `Check for: ${failure.missing.join(', ')}`);
+      });
+    } else {
+      appendText(assistantEvaluationResults, 'p', 'assistant-evaluation-success', 'All checks passed in this assessment.');
+    }
+  };
+
+  const setAssistantEvaluationStatus = (message, isError = false) => {
+    assistantEvaluationStatus.textContent = message;
+    assistantEvaluationStatus.classList.toggle('is-error', isError);
   };
 
   const renderAccessNotice = (title, message, action) => {
@@ -940,6 +984,34 @@ document.addEventListener('DOMContentLoaded', () => {
     await loadContactInbox(activeContactUserId);
   });
   document.getElementById('refresh-contact-inbox').addEventListener('click', () => loadContactInbox(activeContactUserId));
+  runAssistantEvaluation.addEventListener('click', async () => {
+    if (!session?.access_token) {
+      setAssistantEvaluationStatus('Sign in with a staff account to run the assessment.', true);
+      return;
+    }
+
+    runAssistantEvaluation.disabled = true;
+    assistantEvaluationResults.replaceChildren();
+    setAssistantEvaluationStatus('Running the fixed assessment…');
+    try {
+      const response = await fetch('/api/assistant-evaluation', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json'
+        },
+        body: '{}'
+      });
+      const report = await response.json();
+      if (!response.ok) throw new Error(report.error || 'Could not complete the assessment.');
+      renderAssistantEvaluation(report);
+      setAssistantEvaluationStatus('Assessment complete. Review any failed questions below.');
+    } catch (error) {
+      setAssistantEvaluationStatus(error.message || 'Could not complete the assessment. Try again shortly.', true);
+    } finally {
+      runAssistantEvaluation.disabled = false;
+    }
+  });
 
   document.getElementById('admin-chat-followup').addEventListener('submit', (event) => { event.preventDefault(); saveFollowup(); });
   document.getElementById('chat-toggle-followed').addEventListener('click', () => saveFollowup(activeChat.followup?.status === 'followed_up' ? 'open' : 'followed_up'));

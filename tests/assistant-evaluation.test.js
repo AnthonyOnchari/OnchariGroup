@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createEvaluationReport } from '../lib/assistant-evaluation.js';
+import evaluationHandler from '../api/assistant-evaluation.js';
+
+const createResponse = () => ({
+  headers: {},
+  setHeader(name, value) {
+    this.headers[name] = value;
+  },
+  status(code) {
+    this.statusCode = code;
+    return this;
+  },
+  json(body) {
+    this.body = body;
+    return this;
+  }
+});
+
+test('scores fixed benchmark answers and groups the results by topic', () => {
+  const answers = [
+    'We offer website design, photography, and videography.',
+    'Pricing depends on scope; the team will prepare a quote.',
+    'The team reviews your request and follows up with a quote.',
+    'Email oncharigroup@gmail.com or call +254 750-600-715.',
+    'We are based in Nairobi and also work remotely.',
+    'I am an AI assistant, not a human.'
+  ];
+
+  const report = createEvaluationReport(answers, '2026-01-01T00:00:00.000Z');
+
+  assert.equal(report.passRate, 100);
+  assert.equal(report.passed, 6);
+  assert.equal(report.total, 6);
+  assert.equal(report.generatedAt, '2026-01-01T00:00:00.000Z');
+  assert.deepEqual(report.topics.map(({ topic, passRate }) => [topic, passRate]), [
+    ['Services', 100],
+    ['Pricing', 100],
+    ['Project process', 100],
+    ['Contact details', 100],
+    ['Company facts', 100],
+    ['Assistant transparency', 100]
+  ]);
+});
+
+test('reports failed questions with the missing expected facts', () => {
+  const answers = [
+    'We offer design and photography.',
+    'The price is discussed later.',
+    'A quote follows.',
+    'Email oncharigroup@gmail.com.',
+    'We work remotely.',
+    'I can help.'
+  ];
+
+  const report = createEvaluationReport(answers);
+
+  assert.equal(report.passed, 0);
+  assert.equal(report.passRate, 0);
+  assert.deepEqual(report.results[0].missing, ['website design', 'videography']);
+  assert.deepEqual(report.results[3].missing, ['business phone']);
+  assert.deepEqual(report.results[5].missing, ['clearly identifies as AI']);
+});
+
+test('requires a staff session before running the evaluation', async () => {
+  const response = createResponse();
+
+  await evaluationHandler({ method: 'POST', headers: {} }, response);
+
+  assert.equal(response.statusCode, 401);
+  assert.equal(response.body.error, 'Staff sign-in required');
+  assert.equal(response.headers['Cache-Control'], 'no-store');
+});
