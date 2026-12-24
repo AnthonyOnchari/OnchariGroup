@@ -112,47 +112,82 @@ html.home-images-loading .home-image-loader {
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(57, 14, 21, 0.36);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(57, 14, 21, 0.56);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+body.christmas-greeting-open > :not(.christmas-greeting-backdrop) {
+  filter: blur(7px);
+  pointer-events: none;
+  user-select: none;
 }
 
 .christmas-greeting {
   position: relative;
   width: min(390px, 100%);
-  padding: 30px 26px 26px;
+  padding: 32px 26px 26px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  border-radius: 22px;
-  background: linear-gradient(145deg, #fff5f1, #fffdf9 78%);
-  box-shadow: 0 22px 64px rgba(36, 8, 14, 0.3);
+  border: 1px solid #ead8d1;
+  border-radius: 14px;
+  background: #fffaf7;
+  box-shadow: 0 18px 48px rgba(36, 8, 14, 0.3);
   color: var(--ink);
   text-align: center;
 }
 
-.christmas-greeting::before {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 8px;
-  background: linear-gradient(90deg, #7d1422, #c82f3c, #e5b878);
-  content: "";
-}
-
-.christmas-greeting-icon {
+.christmas-greeting-profile-button {
   display: grid;
-  width: 52px;
-  height: 52px;
-  margin: 0 auto 12px;
+  width: 76px;
+  height: 76px;
+  margin: 20px auto 10px;
   place-items: center;
   border-radius: 50%;
-  background: #f9e3df;
-  font-size: 1.65rem;
+  border: 1px solid #e5c7be;
+  background: #f8e9e4;
+  color: #8f1d2a;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.christmas-greeting-profile-button:hover {
+  transform: translateY(-2px);
+  background: #f3d9d2;
+}
+
+.christmas-greeting-profile-button:focus-visible {
+  outline: 3px solid #8f1d2a;
+  outline-offset: 3px;
+}
+
+.christmas-greeting-profile-button svg {
+  width: 42px;
+  height: 42px;
+}
+
+.christmas-greeting-profile-button circle {
+  fill: currentColor;
+}
+
+.christmas-greeting-profile-button path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 4;
+}
+
+.christmas-greeting-hint {
+  display: block;
+  margin-top: 2px;
+  color: #8f1d2a;
+  font-size: 0.84rem;
+  font-weight: 600;
 }
 
 .christmas-greeting h2 {
   margin: 0 24px 10px;
   color: #8f1d2a;
-  font-size: 1.45rem;
+  font-size: 1.35rem;
   line-height: 1.2;
 }
 

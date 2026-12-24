@@ -50,15 +50,29 @@ const showChristmasGreeting = () => {
   popup.setAttribute('role', 'dialog');
   popup.setAttribute('aria-modal', 'true');
   popup.setAttribute('aria-labelledby', 'christmas-greeting-title');
-  const icon = document.createElement('span');
-  icon.className = 'christmas-greeting-icon';
-  icon.setAttribute('aria-hidden', 'true');
-  icon.textContent = '🎄';
   const title = document.createElement('h2');
   title.id = 'christmas-greeting-title';
-  title.textContent = 'Merry Christmas!';
+  title.textContent = 'A Christmas surprise from Santa';
   const message = document.createElement('p');
-  message.textContent = 'May your day be filled with joy, peace, and the people who make it special. Wishing you a bright Christmas from Onchari Group.';
+  message.textContent = 'Create an account and Santa has a free spin waiting for you.';
+  const profileButton = document.createElement('button');
+  profileButton.type = 'button';
+  profileButton.className = 'christmas-greeting-profile-button';
+  profileButton.setAttribute('aria-label', 'Continue with Google to sign up for a free Christmas spin');
+  const profileIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  profileIcon.setAttribute('viewBox', '0 0 48 48');
+  profileIcon.setAttribute('aria-hidden', 'true');
+  const profileHead = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  profileHead.setAttribute('cx', '24');
+  profileHead.setAttribute('cy', '16');
+  profileHead.setAttribute('r', '8');
+  const profileShoulders = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  profileShoulders.setAttribute('d', 'M8 42c1-9 7-14 16-14s15 5 16 14');
+  profileIcon.append(profileHead, profileShoulders);
+  profileButton.append(profileIcon);
+  const profileHint = document.createElement('span');
+  profileHint.className = 'christmas-greeting-hint';
+  profileHint.textContent = 'Tap the profile to continue with Google';
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'christmas-greeting-close';
@@ -68,6 +82,7 @@ const showChristmasGreeting = () => {
   const previousFocus = document.activeElement;
   const closePopup = () => {
     backdrop.remove();
+    document.body.classList.remove('christmas-greeting-open');
     background.forEach((element) => { element.inert = false; });
     document.removeEventListener('keydown', handleKeydown);
     if (previousFocus instanceof HTMLElement) previousFocus.focus();
@@ -75,17 +90,32 @@ const showChristmasGreeting = () => {
   const handleKeydown = (event) => {
     if (event.key === 'Escape') closePopup();
     if (event.key === 'Tab') {
-      event.preventDefault();
-      close.focus();
+      const focusable = [profileButton, close];
+      const index = focusable.indexOf(document.activeElement);
+      if (event.shiftKey && index === 0) {
+        event.preventDefault();
+        close.focus();
+      } else if (!event.shiftKey && index === focusable.length - 1) {
+        event.preventDefault();
+        profileButton.focus();
+      }
     }
   };
   close.addEventListener('click', closePopup);
+  profileButton.addEventListener('click', () => {
+    closePopup();
+    showSignInModal({
+      title: 'Your free Christmas spin is waiting',
+      message: 'Continue with Google to create your account and claim your surprise from Santa.'
+    });
+  });
   backdrop.addEventListener('click', (event) => {
     if (event.target === backdrop) closePopup();
   });
   document.addEventListener('keydown', handleKeydown);
-  popup.append(icon, title, message, close);
+  popup.append(title, message, profileButton, profileHint, close);
   backdrop.append(popup);
+  document.body.classList.add('christmas-greeting-open');
   background.forEach((element) => { element.inert = true; });
   document.body.append(backdrop);
   close.focus();
@@ -1475,8 +1505,14 @@ const openAuthModal = (bodyHtml) => {
   return { modal, close };
 };
 
-const showSignInModal = () => {
-  const { modal } = openAuthModal(`<h2>Welcome to Onchari Group</h2><p>Sign in with Google to follow your bookings, messages and project files in one place.</p><button class="button-ghost google-sign-in" type="button"><span aria-hidden="true">G</span> Continue with Google</button><p class="auth-modal-status form-message" role="status" aria-live="polite"></p>`);
+const showSignInModal = ({
+  title = 'Welcome to Onchari Group',
+  message = 'Sign in with Google to follow your bookings, messages and project files in one place.'
+} = {}) => {
+  const { modal } = openAuthModal(`<h2 class="auth-modal-title"></h2><p class="auth-modal-copy"></p><button class="button-ghost google-sign-in" type="button"><span aria-hidden="true">G</span> Continue with Google</button><p class="auth-modal-status form-message" role="status" aria-live="polite"></p>`);
+  modal.querySelector('.auth-modal-title').textContent = title;
+  modal.querySelector('.auth-modal-copy').textContent = message;
+  modal.querySelector('.auth-modal-close').focus();
   const status = modal.querySelector('.auth-modal-status');
   modal.querySelector('.google-sign-in').addEventListener('click', async () => {
     status.textContent = 'Opening Google…';
