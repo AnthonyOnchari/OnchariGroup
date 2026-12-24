@@ -187,9 +187,9 @@
                   </div>
                   <button id="run-assistant-evaluation" class="button" type="button">Run assessment</button>
                 </div>
-                <p id="assistant-evaluation-status" class="form-message" role="status" aria-live="polite">Run the fixed assessment to see how the assistant performs on tested company questions.</p>
+                <p id="assistant-evaluation-status" class="form-message" role="status" aria-live="polite">Run six local FAQ checks to see how well the assistant covers tested company questions.</p>
                 <div id="assistant-evaluation-results" aria-live="polite"></div>
-                <p class="assistant-quality-note">This pass rate reflects six fixed checks—not IQ or everything the assistant knows. Failed questions point to tested facts to review. To include new facts in the score, add a matching check in lib/assistant-evaluation.js.</p>
+                <p class="assistant-quality-note">This is a deterministic FAQ assistant with no AI model or external API. The score reflects six scripted checks—not IQ or open-ended understanding. Add company answers in lib/assistant.js and matching checks in lib/assistant-evaluation.js.</p>
               </section>
             </div>
           </section>

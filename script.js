@@ -1,5 +1,6 @@
 import chatLogoUrl from "./assets/logo/logo-white-160.png";
 import { supabase, supabaseConfigured } from './supabase-client.js';
+import { getAssistantReply } from './lib/assistant.js';
 
 const assetUrls = import.meta.glob("./assets/*.{jpg,svg,webp}", { eager: true, query: "?url", import: "default" });
 const assetUrl = (name) => assetUrls[`./assets/${name}`] || `assets/${name}`;
@@ -732,8 +733,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let nameNext = false;
   let replyCount = 0;
-  let aiDisabled = false;
-  const chatHistory = [];
   const visitorFirstName = () => (visitor?.name && !visitor.name.includes('@') ? visitor.name.split(' ')[0] : '');
 
   const addChatMessage = (text, sender = 'assistant', log = true) => {
@@ -747,7 +746,6 @@ document.addEventListener('DOMContentLoaded', () => {
     chatMessages.appendChild(message);
     chatMessages.scrollTop = chatMessages.scrollHeight;
     if (log) {
-      chatHistory.push({ role: sender === 'visitor' ? 'user' : 'assistant', content: text });
       logChat(text, sender === 'visitor' ? 'visitor' : 'assistant');
     }
   };
@@ -800,6 +798,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (leadStep === 3) {
       leadStep = 0;
       addChatMessage(`Perfect, I have ${text.trim() || 'your contact'}. Anthony and the team can follow up with a clear next step. You can also reach them at oncharigroup@gmail.com or +254 750 600 715.`);
+      return;
+    }
+    const faqReply = getAssistantReply(text);
+    if (faqReply) {
+      addChatMessage(faqReply);
       return;
     }
     if (lower.includes('who made') || lower.includes('who created') || lower.includes('creator')) {
@@ -961,33 +964,11 @@ document.addEventListener('DOMContentLoaded', () => {
     typing.innerHTML = '<span></span><span></span><span></span>';
     chatMessages.appendChild(typing);
     chatMessages.scrollTop = chatMessages.scrollHeight;
-    const fallback = () => {
-      window.setTimeout(() => {
-        typing.remove();
-        nameNext = replyCount++ % 3 === 0;
-        respondTo(text);
-      }, Math.min(1200, Math.max(500, text.length * 8)));
-    };
-    if (aiDisabled || intakeStep !== 0 || leadStep !== 0) {
-      fallback();
-      return;
-    }
-    fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: chatHistory.slice(-12), name: visitorFirstName() }),
-      signal: AbortSignal.timeout(20000)
-    })
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
-      .then(({ reply }) => {
-        if (!reply) throw new Error('empty');
-        typing.remove();
-        addChatMessage(reply);
-      })
-      .catch(() => {
-        aiDisabled = true;
-        fallback();
-      });
+    window.setTimeout(() => {
+      typing.remove();
+      nameNext = replyCount++ % 3 === 0;
+      respondTo(text);
+    }, Math.min(1200, Math.max(500, text.length * 8)));
   };
 
   const queueStaticMessage = (text) => {
@@ -1012,11 +993,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (includeWelcome && !chatMessages.children.length) {
       await visitorReady;
       if (visitor) {
-        queueStaticMessage(`Hi${visitor.name && !visitor.name.includes('@') ? ` ${visitor.name.split(' ')[0]}` : ''}, I am the Onchari Group Assistant. What can I help you bring to life?`);
+        queueStaticMessage(`Hi${visitor.name && !visitor.name.includes('@') ? ` ${visitor.name.split(' ')[0]}` : ''}, I am Onchari Group's automated FAQ assistant. What can I help you find out?`);
       } else {
         intakeStep = 1;
         chatPromptBar.hidden = true;
-        queueStaticMessage('Hi, I am the Onchari Group Assistant. Before we start, what is your name?');
+        queueStaticMessage("Hi, I'm Onchari Group's automated FAQ assistant. Before we start, what is your name?");
       }
     }
   };

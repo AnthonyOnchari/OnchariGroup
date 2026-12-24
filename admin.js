@@ -1,5 +1,7 @@
 import { jsPDF } from 'jspdf';
 import { supabase, supabaseConfigured } from './supabase-client.js';
+import { getAssistantReply } from './lib/assistant.js';
+import { ASSISTANT_BENCHMARK, createEvaluationReport } from './lib/assistant-evaluation.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   const setupNotice = document.getElementById('admin-setup-notice');
@@ -51,7 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const summary = appendText(assistantEvaluationResults, 'div', 'admin-stats assistant-evaluation-summary', '');
     const score = appendText(summary, 'div', 'admin-stat', '');
     appendText(score, 'strong', '', `${report.passRate}%`);
-    appendText(score, 'span', '', `Benchmark pass rate · ${report.passed} of ${report.total} checks`);
+    appendText(score, 'span', '', `FAQ coverage pass rate · ${report.passed} of ${report.total} checks`);
 
     const assessedAt = new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium', timeStyle: 'short' })
       .format(new Date(report.generatedAt));
@@ -992,20 +994,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     runAssistantEvaluation.disabled = true;
     assistantEvaluationResults.replaceChildren();
-    setAssistantEvaluationStatus('Running the fixed assessment…');
+    setAssistantEvaluationStatus('Checking the built-in FAQ answers…');
     try {
-      const response = await fetch('/api/assistant-evaluation', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json'
-        },
-        body: '{}'
-      });
-      const report = await response.json();
-      if (!response.ok) throw new Error(report.error || 'Could not complete the assessment.');
+      const answers = ASSISTANT_BENCHMARK.map(({ question }) => getAssistantReply(question) || '');
+      const report = createEvaluationReport(answers);
       renderAssistantEvaluation(report);
-      setAssistantEvaluationStatus('Assessment complete. Review any failed questions below.');
+      setAssistantEvaluationStatus('FAQ check complete. Review any failed questions below.');
     } catch (error) {
       setAssistantEvaluationStatus(error.message || 'Could not complete the assessment. Try again shortly.', true);
     } finally {

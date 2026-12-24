@@ -1,13 +1,4 @@
 {
-  "functions": {
-    "api/chat.js": {
-      "includeFiles": "RuleLearn/001.txt"
-    },
-    "api/assistant-evaluation.js": {
-      "includeFiles": "RuleLearn/001.txt",
-      "maxDuration": 30
-    }
-  },
   "headers": [
     {
       "source": "/assets/(.*)",

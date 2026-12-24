@@ -1,22 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEvaluationReport } from '../lib/assistant-evaluation.js';
-import evaluationHandler from '../api/assistant-evaluation.js';
-
-const createResponse = () => ({
-  headers: {},
-  setHeader(name, value) {
-    this.headers[name] = value;
-  },
-  status(code) {
-    this.statusCode = code;
-    return this;
-  },
-  json(body) {
-    this.body = body;
-    return this;
-  }
-});
+import { getAssistantReply } from '../lib/assistant.js';
+import { ASSISTANT_BENCHMARK, createEvaluationReport } from '../lib/assistant-evaluation.js';
 
 test('scores fixed benchmark answers and groups the results by topic', () => {
   const answers = [
@@ -25,7 +10,7 @@ test('scores fixed benchmark answers and groups the results by topic', () => {
     'The team reviews your request and follows up with a quote.',
     'Email oncharigroup@gmail.com or call +254 750-600-715.',
     'We are based in Nairobi and also work remotely.',
-    'I am an AI assistant, not a human.'
+    "I'm Onchari Group's automated FAQ assistant, not a human."
   ];
 
   const report = createEvaluationReport(answers, '2026-01-01T00:00:00.000Z');
@@ -60,15 +45,17 @@ test('reports failed questions with the missing expected facts', () => {
   assert.equal(report.passRate, 0);
   assert.deepEqual(report.results[0].missing, ['website design', 'videography']);
   assert.deepEqual(report.results[3].missing, ['business phone']);
-  assert.deepEqual(report.results[5].missing, ['clearly identifies as AI']);
+  assert.deepEqual(report.results[5].missing, ['identifies as an automated FAQ assistant', 'clearly says it is not human']);
 });
 
-test('requires a staff session before running the evaluation', async () => {
-  const response = createResponse();
+test('built-in FAQ answers pass the checks used by the staff quality panel', () => {
+  const answers = ASSISTANT_BENCHMARK.map(({ question }) => getAssistantReply(question));
+  const report = createEvaluationReport(answers);
 
-  await evaluationHandler({ method: 'POST', headers: {} }, response);
+  assert.equal(report.passRate, 100);
+  assert.equal(report.passed, ASSISTANT_BENCHMARK.length);
+});
 
-  assert.equal(response.statusCode, 401);
-  assert.equal(response.body.error, 'Staff sign-in required');
-  assert.equal(response.headers['Cache-Control'], 'no-store');
+test('FAQ helper declines unsupported topics rather than inventing an answer', () => {
+  assert.equal(getAssistantReply('What will the weather be tomorrow?'), null);
 });
