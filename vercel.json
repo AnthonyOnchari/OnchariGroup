@@ -1,4 +1,9 @@
 {
+  "functions": {
+    "api/chat.js": {
+      "includeFiles": "RuleLearn/001.txt"
+    }
+  },
   "headers": [
     {
       "source": "/assets/(.*)",
