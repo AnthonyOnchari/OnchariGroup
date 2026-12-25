@@ -51,16 +51,24 @@
       <section id="christmas-signin-panel" class="christmas-create-panel" hidden aria-labelledby="christmas-signin-title">
         <span class="christmas-page-kicker">Your Christmas keepsake</span>
         <h2 id="christmas-signin-title">Save every little surprise.</h2>
-        <p>Sign in once to create posters and keep them together in your Onchari account.</p>
+        <p>Sign in once to create family memory cards and keep them together in your Onchari account.</p>
         <button id="christmas-sign-in" class="button" type="button">Sign in with Google</button>
         <p id="christmas-signin-status" class="form-message" role="status" aria-live="polite"></p>
       </section>
 
       <form id="christmas-create-form" class="christmas-create-panel" hidden>
         <span class="christmas-page-kicker">Make it personal</span>
-        <h2>Who gets your Christmas surprise?</h2>
-        <label for="christmas-recipient-name">Their name</label>
-        <input id="christmas-recipient-name" name="recipient" type="text" maxlength="80" autocomplete="off" placeholder="Enter their name" required />
+        <h2>Make a Christmas memory card</h2>
+        <label for="christmas-recipient-name">Who is this wish for?</label>
+        <input id="christmas-recipient-name" name="recipient" type="text" maxlength="80" autocomplete="off" placeholder="Their name" required />
+        <label for="christmas-sender-name">Your name</label>
+        <input id="christmas-sender-name" name="sender" type="text" maxlength="80" autocomplete="name" placeholder="Who is sending this wish?" required />
+        <label for="christmas-message">Your Christmas message</label>
+        <textarea id="christmas-message" name="message" rows="3" maxlength="160" required>Wishing you a warm Christmas filled with beautiful family memories.</textarea>
+        <label for="christmas-photos">Add family memories</label>
+        <input id="christmas-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" multiple required />
+        <p class="christmas-photo-help">Choose 1–6 photos. We’ll arrange them in one of two festive collage designs. Anyone with the shared card link can view them.</p>
+        <div id="christmas-photo-previews" class="christmas-photo-previews" aria-live="polite"></div>
         <button id="christmas-create-button" class="button" type="submit">Make the poster</button>
         <p id="christmas-create-status" class="form-message" role="status" aria-live="polite"></p>
       </form>
@@ -72,14 +80,18 @@
       <section id="christmas-poster-result" class="christmas-poster-result" hidden aria-labelledby="christmas-poster-heading">
         <div class="christmas-poster-copy">
           <span class="christmas-page-kicker">Your Christmas surprise is ready</span>
-          <h2 id="christmas-poster-heading">A little joy, with their name on it.</h2>
-          <p>Share the surprise link on WhatsApp. When they open it, their poster will be waiting.</p>
+          <h2 id="christmas-poster-heading">A little joy, made from your memories.</h2>
+          <p id="christmas-poster-instructions">Share this family memory card with someone you love.</p>
         </div>
         <img id="christmas-poster-image" class="christmas-poster-image" alt="Personalized Christmas greeting poster" />
         <div class="christmas-poster-actions">
           <button id="christmas-download-button" class="button" type="button">Download poster</button>
           <a id="christmas-whatsapp-link" class="button-ghost" href="#" target="_blank" rel="noopener noreferrer">Share the surprise on WhatsApp</a>
-          <button id="christmas-create-another" class="button-ghost" type="button">Create one for someone else</button>
+          <p id="christmas-download-status" class="form-message" role="status" aria-live="polite"></p>
+          <div class="christmas-create-invitation">
+            <p>Would you like to create one for your own family memories?</p>
+            <button id="christmas-create-another" class="button-ghost" type="button">Yes, create one</button>
+          </div>
         </div>
       </section>
     </main>

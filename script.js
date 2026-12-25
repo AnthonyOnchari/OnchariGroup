@@ -1,7 +1,8 @@
 import chatLogoUrl from "./assets/logo/logo-white-160.png";
 import { supabase, supabaseConfigured } from './supabase-client.js';
 import { getAssistantReply } from './lib/assistant.js';
-import { isChristmasGreetingActive, isChristmasHatActive } from './lib/seasonal.js';
+import { getChristmasReturnPath } from './lib/christmas-poster.js';
+import { getChristmasGreetingContent, isChristmasGreetingActive, isChristmasHatActive } from './lib/seasonal.js';
 
 const assetUrls = import.meta.glob("./assets/*.{jpg,svg,webp}", { eager: true, query: "?url", import: "default" });
 const assetUrl = (name) => assetUrls[`./assets/${name}`] || `assets/${name}`;
@@ -40,10 +41,34 @@ const revealHomeAfterImagesLoad = () => {
   });
 };
 
-const showChristmasGreeting = () => {
+const christmasGreetingDismissedKey = 'og-christmas-greeting-dismissed-2026';
+
+const showChristmasGreeting = async () => {
   if (!isChristmasGreetingActive()
     || ['admin', 'christmas'].includes(document.body.dataset.page)
     || sessionStorage.getItem('og-after-signin')) return;
+
+  try {
+    if (localStorage.getItem(christmasGreetingDismissedKey)) return;
+  } catch (error) {
+    console.error('Could not check whether the Christmas greeting was dismissed.', error);
+  }
+
+  let isSignedIn = false;
+  if (supabaseConfigured && supabase) {
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      if (error) {
+        console.error('Could not check sign-in status for the Christmas greeting.', error);
+        return;
+      }
+      isSignedIn = Boolean(data.session?.user);
+    } catch (error) {
+      console.error('Could not check sign-in status for the Christmas greeting.', error);
+      return;
+    }
+  }
+  const greetingContent = getChristmasGreetingContent(isSignedIn);
 
   const backdrop = document.createElement('div');
   backdrop.className = 'christmas-greeting-backdrop';
@@ -54,13 +79,13 @@ const showChristmasGreeting = () => {
   popup.setAttribute('aria-labelledby', 'christmas-greeting-title');
   const title = document.createElement('h2');
   title.id = 'christmas-greeting-title';
-  title.textContent = 'Make a Christmas surprise for someone';
+  title.textContent = greetingContent.title;
   const message = document.createElement('p');
-  message.textContent = 'Create a personalized poster, save it to your account, and send it as a surprise.';
+  message.textContent = greetingContent.message;
   const profileButton = document.createElement('button');
   profileButton.type = 'button';
   profileButton.className = 'christmas-greeting-profile-button';
-  profileButton.setAttribute('aria-label', 'Sign in with Google and create a Christmas poster');
+  profileButton.setAttribute('aria-label', greetingContent.actionLabel);
   const profileIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   profileIcon.setAttribute('viewBox', '0 0 48 48');
   profileIcon.setAttribute('aria-hidden', 'true');
@@ -74,7 +99,7 @@ const showChristmasGreeting = () => {
   profileButton.append(profileIcon);
   const profileHint = document.createElement('span');
   profileHint.className = 'christmas-greeting-hint';
-  profileHint.textContent = 'Tap to create your Christmas poster';
+  profileHint.textContent = greetingContent.hint;
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'christmas-greeting-close';
@@ -83,6 +108,11 @@ const showChristmasGreeting = () => {
   const background = [...document.body.children];
   const previousFocus = document.activeElement;
   const closePopup = () => {
+    try {
+      localStorage.setItem(christmasGreetingDismissedKey, '1');
+    } catch (error) {
+      console.error('Could not save dismissal of the Christmas greeting.', error);
+    }
     backdrop.remove();
     document.body.classList.remove('christmas-greeting-open');
     background.forEach((element) => { element.inert = false; });
@@ -1574,22 +1604,30 @@ const showWelcomeModal = async () => {
   if (!sessionStorage.getItem(SIGNIN_FLAG)) return;
   const { supabase, supabaseConfigured } = await import('./supabase-client.js');
   if (!supabaseConfigured) return;
-  const { data } = await supabase.auth.getSession();
-  sessionStorage.removeItem(SIGNIN_FLAG);
-  const afterSignIn = sessionStorage.getItem('og-after-signin');
-  if (afterSignIn === 'christmas.html?create=1') {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) {
+    console.error('Could not confirm sign-in after the Google redirect.', error);
+    sessionStorage.removeItem(SIGNIN_FLAG);
     sessionStorage.removeItem('og-after-signin');
-    if (!window.location.pathname.endsWith('/christmas.html')
-      || new URLSearchParams(window.location.search).get('create') !== '1') {
-      window.location.replace(new URL(afterSignIn, window.location.href).href);
-    }
     return;
   }
+  sessionStorage.removeItem(SIGNIN_FLAG);
+  const afterSignIn = sessionStorage.getItem('og-after-signin');
   const user = data.session?.user;
   if (!user) {
     sessionStorage.removeItem('og-after-signin');
     return;
   }
+  const safeChristmasReturnPath = getChristmasReturnPath(afterSignIn);
+  if (safeChristmasReturnPath) {
+    sessionStorage.removeItem('og-after-signin');
+    const destination = new URL(safeChristmasReturnPath, window.location.origin);
+    if (`${window.location.pathname}${window.location.search}` !== `${destination.pathname}${destination.search}`) {
+      window.location.replace(destination.href);
+    }
+    return;
+  }
+  sessionStorage.removeItem('og-after-signin');
   const fullName = user.user_metadata?.full_name || user.user_metadata?.name || '';
   const { modal, close } = openAuthModal(`<h2 class="auth-welcome-title"></h2><p>You’re signed in. We’re glad to have you with us.</p><div class="auth-modal-actions"><a class="button" href="account.html">Go to my account</a><button class="button-ghost auth-continue" type="button">Continue browsing</button></div>`);
   modal.querySelector('.auth-welcome-title').textContent = `Hello, ${fullName.split(' ')[0] || 'there'}!`;

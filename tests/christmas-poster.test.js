@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createChristmasPosterSvg, normalizeChristmasRecipient } from '../lib/christmas-poster.js';
+import {
+  chooseChristmasTemplate,
+  createChristmasMemoryPosterSvg,
+  createChristmasPosterSvg,
+  getChristmasReturnPath,
+  normalizeChristmasMessage,
+  normalizeChristmasRecipient
+} from '../lib/christmas-poster.js';
 
 test('trims recipient names and enforces the supported length', () => {
   assert.equal(normalizeChristmasRecipient('  Amina  '), 'Amina');
@@ -20,4 +27,41 @@ test('creates a poster SVG and safely escapes a recipient name', () => {
 test('rejects invalid poster names and years', () => {
   assert.throws(() => createChristmasPosterSvg(' '), RangeError);
   assert.throws(() => createChristmasPosterSvg('Amina', 1999), RangeError);
+});
+
+test('validates message length and chooses either family-card layout', () => {
+  assert.equal(normalizeChristmasMessage('  Merry Christmas  '), 'Merry Christmas');
+  assert.equal(normalizeChristmasMessage('x'.repeat(161)), null);
+  assert.equal(chooseChristmasTemplate(() => 0.2), 'scrapbook');
+  assert.equal(chooseChristmasTemplate(() => 0.8), 'evergreen');
+});
+
+test('creates both photo collage layouts with escaped personal details', () => {
+  const posterOptions = {
+    recipientName: 'A <Friend>',
+    senderName: 'A & B',
+    message: 'Wishing you a lovely Christmas.',
+    year: 2026,
+    photos: ['data:image/jpeg;base64,photo-one'],
+    template: 'scrapbook'
+  };
+  const scrapbook = createChristmasMemoryPosterSvg(posterOptions);
+  const evergreen = createChristmasMemoryPosterSvg({ ...posterOptions, template: 'evergreen' });
+  assert.match(scrapbook, /A &lt;Friend&gt;/);
+  assert.match(scrapbook, /A &amp; B/);
+  assert.match(scrapbook, /data:image\/jpeg;base64,photo-one/);
+  assert.match(evergreen, /Wishing you a lovely Christmas/);
+  assert.notEqual(scrapbook, evergreen);
+  assert.throws(() => createChristmasMemoryPosterSvg({
+    ...posterOptions,
+    photos: Array(7).fill('data:image/jpeg;base64,photo')
+  }), RangeError);
+});
+
+test('allows only safe Christmas create and poster-download return paths', () => {
+  const giftId = 'c3f78e6a-5b58-4df1-8e3f-7c14b6cb9959';
+  assert.equal(getChristmasReturnPath('christmas.html?create=1'), '/christmas.html?create=1');
+  assert.equal(getChristmasReturnPath(`christmas.html?gift=${giftId}&download=1`), `/christmas.html?gift=${giftId}&download=1`);
+  assert.equal(getChristmasReturnPath('https://example.com/'), null);
+  assert.equal(getChristmasReturnPath(`christmas.html?gift=${giftId}&next=https://example.com`), null);
 });

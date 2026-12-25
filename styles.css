@@ -7621,7 +7621,8 @@ body[data-page="admin"] .assistant-quality-note {
   font-weight: 700;
 }
 
-.christmas-create-panel input {
+.christmas-create-panel input,
+.christmas-create-panel textarea {
   width: 100%;
   min-height: 48px;
   padding: 12px 14px;
@@ -7632,9 +7633,42 @@ body[data-page="admin"] .assistant-quality-note {
   font: inherit;
 }
 
-.christmas-create-panel input:focus-visible {
+.christmas-create-panel textarea {
+  min-height: 112px;
+  resize: vertical;
+}
+
+.christmas-create-panel input[type="file"] {
+  padding: 8px;
+  font-size: 0.84rem;
+}
+
+.christmas-create-panel input:focus-visible,
+.christmas-create-panel textarea:focus-visible {
   border-color: #a97936;
   outline: 3px solid rgba(169, 121, 54, 0.2);
+}
+
+.christmas-photo-help {
+  margin: -7px 0 0;
+  color: #6d5957;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.christmas-photo-previews {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 9px;
+}
+
+.christmas-photo-previews img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid #d9c6a9;
+  border-radius: 8px;
+  object-fit: cover;
 }
 
 .christmas-create-panel .button {
@@ -7725,6 +7759,38 @@ body[data-page="admin"] .assistant-quality-note {
   flex-wrap: wrap;
   justify-content: center;
   gap: 11px;
+}
+
+.christmas-poster-actions .form-message {
+  flex-basis: 100%;
+  color: rgba(255, 248, 235, 0.9);
+  text-align: center;
+}
+
+.christmas-create-invitation {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  flex-basis: 100%;
+  margin-top: 8px;
+  color: rgba(255, 248, 235, 0.9);
+  text-align: center;
+}
+
+.christmas-create-invitation p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.christmas-create-invitation .button-ghost {
+  min-height: 42px;
+  padding: 0.7rem 1rem;
+  border: 1px solid rgba(244, 215, 164, 0.72);
+  border-radius: 10px;
+  color: #fff4e0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-decoration: none;
 }
 
 .christmas-poster-actions .button,
