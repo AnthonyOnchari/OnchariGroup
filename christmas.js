@@ -65,42 +65,56 @@ const readBlobAsDataUrl = (blob) => new Promise((resolve, reject) => {
   reader.readAsDataURL(blob);
 });
 
-const decodePhoto = async (file) => {
+const loadPhotoImage = (file) => new Promise((resolve, reject) => {
+  const url = URL.createObjectURL(file);
+  const image = new Image();
+  image.onload = () => resolve({ image, url });
+  image.onerror = () => {
+    URL.revokeObjectURL(url);
+    reject(new Error('The image decoder rejected this file.'));
+  };
+  image.src = url;
+});
+
+const compressPhoto = async (file) => {
+  let source;
+  let width;
+  let height;
+  let closeSource = () => {};
   try {
-    return await createImageBitmap(file);
-  } catch (bitmapError) {
-    // Some browsers support an image format in <img> even when
-    // createImageBitmap does not. Try the standard image decoder as a fallback.
-    const url = URL.createObjectURL(file);
+    const bitmap = await createImageBitmap(file);
+    source = bitmap;
+    width = bitmap.width;
+    height = bitmap.height;
+    closeSource = () => bitmap.close();
+  } catch {
     try {
-      const image = new Image();
-      image.src = url;
-      await image.decode();
-      return await createImageBitmap(image);
+      // Draw the decoded <img> directly. Calling createImageBitmap again here
+      // would repeat the same failure on browsers with a limited bitmap decoder.
+      const loaded = await loadPhotoImage(file);
+      source = loaded.image;
+      width = loaded.image.naturalWidth;
+      height = loaded.image.naturalHeight;
+      closeSource = () => URL.revokeObjectURL(loaded.url);
     } catch {
       if (file.type === 'image/heic' || file.type === 'image/heif') {
         throw new Error('This browser could not read this HEIC photo. Convert it to JPG or PNG and try again.');
       }
       throw new Error('This photo could not be decoded. Try saving it as JPG or PNG and choose it again.');
-    } finally {
-      URL.revokeObjectURL(url);
     }
   }
-};
 
-const compressPhoto = async (file) => {
-  const bitmap = await decodePhoto(file);
-  const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, 1400 / Math.max(width, height));
   const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
   const context = canvas.getContext('2d');
   if (!context) {
-    bitmap.close();
+    closeSource();
     throw new Error('Your browser could not prepare this photo.');
   }
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
+  context.drawImage(source, 0, 0, canvas.width, canvas.height);
+  closeSource();
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82));
   if (!blob) throw new Error('Your browser could not prepare this photo.');
   if (blob.size > maxStoredPhotoSize) throw new Error('A photo is still too large after compression. Try a smaller image.');
