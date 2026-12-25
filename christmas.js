@@ -65,8 +65,31 @@ const readBlobAsDataUrl = (blob) => new Promise((resolve, reject) => {
   reader.readAsDataURL(blob);
 });
 
+const decodePhoto = async (file) => {
+  try {
+    return await createImageBitmap(file);
+  } catch (bitmapError) {
+    // Some browsers support an image format in <img> even when
+    // createImageBitmap does not. Try the standard image decoder as a fallback.
+    const url = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      return await createImageBitmap(image);
+    } catch {
+      if (file.type === 'image/heic' || file.type === 'image/heif') {
+        throw new Error('This browser could not read this HEIC photo. Convert it to JPG or PNG and try again.');
+      }
+      throw new Error('This photo could not be decoded. Try saving it as JPG or PNG and choose it again.');
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+};
+
 const compressPhoto = async (file) => {
-  const bitmap = await createImageBitmap(file);
+  const bitmap = await decodePhoto(file);
   const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
