@@ -300,13 +300,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     data.forEach((gift) => {
       const card = document.createElement('article');
-      card.className = 'account-booking-card';
+      card.className = 'account-booking-card account-christmas-card';
       addText(card, 'h4', '', `For ${gift.recipient_name}`);
       addText(card, 'p', 'account-booking-meta', `Created ${formatDate(gift.created_at)}`);
       const open = document.createElement('a');
       open.className = 'button-ghost account-message-button';
       open.href = `christmas.html?gift=${encodeURIComponent(gift.share_id)}`;
-      open.textContent = 'View and share poster';
+      open.textContent = 'View poster';
       card.appendChild(open);
       container.appendChild(card);
     });

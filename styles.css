@@ -5792,6 +5792,48 @@ body[data-page="account"] .site-header .nav-actions > .user-chip {
   transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
 }
 
+.account-page #account-christmas-section {
+  grid-column: 1 / -1;
+  min-height: 0;
+}
+
+.account-page #account-christmas-gifts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 8px;
+}
+
+.account-page .account-christmas-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title action" "date action";
+  align-items: center;
+  gap: 3px 10px;
+  min-height: 0;
+  padding: 10px 12px;
+}
+
+.account-page .account-christmas-card h4 {
+  grid-area: title;
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.25;
+}
+
+.account-page .account-christmas-card .account-booking-meta {
+  grid-area: date;
+  margin: 0;
+  font-size: 0.68rem;
+}
+
+.account-page .account-christmas-card .account-message-button {
+  grid-area: action;
+  align-self: center;
+  min-height: 36px;
+  padding: 0.55rem 0.7rem;
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
 .account-page .account-booking-card:hover {
   transform: translateY(-1px);
   border-color: #c8dace;
