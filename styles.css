@@ -7927,3 +7927,47 @@ body[data-page="admin"] .assistant-quality-note {
     transition: none;
   }
 }
+
+@media (min-width: 1200px) {
+  .account-page #account-dashboard {
+    grid-template-columns: minmax(340px, 0.36fr) minmax(0, 0.64fr);
+    grid-template-areas:
+      "status status"
+      "toolbar toolbar"
+      "profile resources"
+      "profile projects"
+      "profile help";
+    align-items: start;
+    column-gap: 20px;
+    row-gap: 14px;
+  }
+
+  .account-page #account-dashboard-status {
+    grid-area: status;
+  }
+
+  .account-page #account-dashboard > .account-toolbar-slot {
+    grid-area: toolbar;
+  }
+
+  .account-page #profile-summary,
+  .account-page #profile-card {
+    grid-area: profile;
+    width: 100%;
+    margin: 0;
+  }
+
+  .account-page #account-dashboard > .account-resource-grid {
+    grid-area: resources;
+    margin-top: 0;
+  }
+
+  .account-page #account-projects {
+    grid-area: projects;
+    margin-top: 0;
+  }
+
+  .account-page #account-dashboard > .account-help-card {
+    grid-area: help;
+  }
+}
