@@ -1,4 +1,5 @@
 import christmasLogoDataUrl from './assets/logo/logo-sil-160.png?inline';
+import christmasMemoryBackgroundUrl from './assets/christmas-memory-background.png?url';
 import {
   chooseChristmasTemplate,
   createChristmasMemoryPosterSvg,
@@ -104,7 +105,7 @@ const compressPhoto = async (file) => {
     }
   }
 
-  const scale = Math.min(1, 1400 / Math.max(width, height));
+  const scale = Math.min(1, 2400 / Math.max(width, height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(width * scale));
   canvas.height = Math.max(1, Math.round(height * scale));
@@ -115,7 +116,7 @@ const compressPhoto = async (file) => {
   }
   context.drawImage(source, 0, 0, canvas.width, canvas.height);
   closeSource();
-  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.94));
   if (!blob) throw new Error('Your browser could not prepare this photo.');
   if (blob.size > maxStoredPhotoSize) throw new Error('A photo is still too large after compression. Try a smaller image.');
   return blob;
@@ -191,7 +192,9 @@ const renderGift = (gift) => {
       message: gift.message,
       year,
       photos: gift.photo_data_urls,
-      template: gift.template_id
+      template: gift.template_id,
+      backgroundImageUrl: christmasMemoryBackgroundUrl,
+      logoDataUrl: christmasLogoDataUrl
     })
     : createChristmasPosterSvg(gift.recipient_name, year, christmasLogoDataUrl);
   if (posterUrl) URL.revokeObjectURL(posterUrl);
