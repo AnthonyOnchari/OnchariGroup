@@ -1,4 +1,5 @@
 import { supabase, supabaseConfigured } from './supabase-client.js';
+import { sanitizeRasterImage } from './lib/image-upload.js';
 import { countryFlag, countryList, countryName, normalizeCountryCode } from './countries.js';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -546,28 +547,37 @@ document.addEventListener('DOMContentLoaded', () => {
       const file = input.files[0];
       const status = document.getElementById('profile-status');
       if (!file) return;
-      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
+      if (file.size < 1 || file.size > 2 * 1024 * 1024) {
         setStatus(status, 'Choose a JPG, PNG or WebP image under 2 MB.', true);
         input.value = '';
         return;
       }
-      const path = `${session.user.id}/${imagePrefix}-${Date.now()}.${file.type.split('/')[1]}`;
-      setStatus(status, 'Uploading photo…');
-      const { error: uploadError } = await supabase.storage.from('avatars').upload(path, file, { contentType: file.type });
-      if (uploadError) {
-        setStatus(status, uploadError.message, true);
+      const path = `${session.user.id}/${imagePrefix}-${Date.now()}.jpg`;
+      try {
+        setStatus(status, 'Checking and preparing photo…');
+        const safeImage = await sanitizeRasterImage(file, {
+          maxInputBytes: 2 * 1024 * 1024,
+          maxOutputBytes: 2 * 1024 * 1024,
+          maxDimension: imagePrefix === 'avatar' ? 1200 : 2400
+        });
+        setStatus(status, 'Uploading photo…');
+        const { error: uploadError } = await supabase.storage.from('avatars').upload(path, safeImage, {
+          contentType: 'image/jpeg',
+          upsert: false
+        });
+        if (uploadError) throw uploadError;
+        const { error: updateError } = await supabase.from('profiles').update({ [profileColumn]: path }).eq('id', session.user.id);
+        if (updateError) {
+          await supabase.storage.from('avatars').remove([path]);
+          throw updateError;
+        }
         input.value = '';
-        return;
-      }
-      const { error: updateError } = await supabase.from('profiles').update({ [profileColumn]: path }).eq('id', session.user.id);
-      if (updateError) {
-        setStatus(status, updateError.message, true);
+        setStatus(status, successMessage);
+        await renderSession(session);
+      } catch (error) {
+        setStatus(status, error instanceof Error ? error.message : 'Could not upload this photo.', true);
         input.value = '';
-        return;
       }
-      input.value = '';
-      setStatus(status, successMessage);
-      await renderSession(session);
     });
   };
 

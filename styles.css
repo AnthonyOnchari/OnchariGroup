@@ -2234,6 +2234,8 @@ body[data-page="about"] .pill-list span {
 .booking-panel-heading h2 { margin: 0 0 5px; font-size: 1.45rem; }
 .booking-panel-heading p { margin: 0; color: var(--muted); font-size: 0.9rem; }
 .booking-account-prompt { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 22px; padding: 14px 16px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; background: var(--bg); }
+.booking-session-status { margin: 0 0 16px; color: var(--accent-dark); font-size: 0.84rem; font-weight: 700; }
+.booking-session-status[hidden] { display: none; }
 .booking-account-prompt p { margin: 0; color: var(--muted); font-size: 0.84rem; }
 .booking-account-prompt strong { color: var(--ink); }
 .booking-account-prompt a { flex: 0 0 auto; color: var(--accent-dark); font-size: 0.82rem; font-weight: 700; text-decoration: underline; }
@@ -3654,7 +3656,7 @@ body[data-page="about"] .about-terms-callout { text-align: left; }
 .about-intro-copy { max-width: 780px; }
 .about-hero-image { position: relative; width: 100vw; margin: 0 calc(50% - 50vw); }
 .about-hero-image::after { position: absolute; inset: 0; content: ""; background: linear-gradient(90deg, rgba(9, 23, 18, 0.84), rgba(9, 23, 18, 0.38) 52%, rgba(9, 23, 18, 0.08)); pointer-events: none; }
-.about-hero-image img { width: 100%; height: clamp(360px, 42vw, 540px); object-fit: cover; object-position: center 27%; border-radius: 0; box-shadow: none; }
+.about-hero-image img { width: 100%; height: clamp(360px, 42vw, 540px); object-fit: cover; object-position: center 5%; border-radius: 0; box-shadow: none; }
 .about-hero-image figcaption { position: absolute; right: 16px; bottom: 16px; z-index: 2; color: rgba(255,255,255,0.78); font-size: 0.78rem; }
 .about-brief { padding: 62px 0; background: #f5f1eb; }
 .about-brief-inner { display: grid; grid-template-columns: 0.45fr 1.55fr; gap: 50px; align-items: start; }
@@ -7531,6 +7533,8 @@ body[data-page="admin"] .assistant-quality-note {
   padding: 8px 0 12px;
   text-align: left;
 }
+
+.christmas-page-intro[hidden] { display: none; }
 
 .christmas-intro-copy {
   max-width: 700px;

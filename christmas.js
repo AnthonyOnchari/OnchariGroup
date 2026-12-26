@@ -7,6 +7,7 @@ import {
   normalizeChristmasMessage,
   normalizeChristmasRecipient
 } from './lib/christmas-poster.js';
+import { sanitizeRasterImage } from './lib/image-upload.js';
 import { supabase, supabaseConfigured } from './supabase-client.js';
 
 const signInPanel = document.getElementById('christmas-signin-panel');
@@ -32,21 +33,15 @@ const whatsappLink = document.getElementById('christmas-whatsapp-link');
 const createAnotherButton = document.getElementById('christmas-create-another');
 const params = new URLSearchParams(window.location.search);
 const giftId = params.get('gift');
+const createIntent = params.get('create') === '1';
+const christmasIntro = document.getElementById('christmas-page-intro');
+const christmasIntroSeenKey = 'og-christmas-intro-seen';
 const memoryBucket = 'christmas-memories';
 const maxPhotoCount = 6;
 const maxOriginalPhotoSize = 15 * 1024 * 1024;
 const maxStoredPhotoSize = 3 * 1024 * 1024;
 const maxCombinedPhotoSize = 10 * 1024 * 1024;
 const memoryPhotoPathPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/[1-6]\.jpg$/i;
-const allowedPhotoTypes = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/avif',
-  'image/heic',
-  'image/heif'
-]);
-
 let currentUser = null;
 let authSessionObserved = false;
 let currentGift = null;
@@ -60,11 +55,32 @@ const setStatus = (element, message, isError = false) => {
   element.classList.toggle('is-error', isError);
 };
 
+const hasSeenChristmasIntro = () => {
+  try { return localStorage.getItem(christmasIntroSeenKey) === '1'; } catch { return false; }
+};
+
+const markChristmasIntroSeen = () => {
+  try { localStorage.setItem(christmasIntroSeenKey, '1'); } catch { /* The current page can still hide it. */ }
+};
+
+const showChristmasIntroOnce = () => {
+  if (giftId || createIntent || currentUser || hasSeenChristmasIntro()) return;
+  christmasIntro.hidden = false;
+  markChristmasIntroSeen();
+};
+
 const readBlobAsDataUrl = (blob) => new Promise((resolve, reject) => {
   const reader = new FileReader();
   reader.onload = () => resolve(String(reader.result));
   reader.onerror = () => reject(reader.error || new Error('Could not read the selected photo.'));
   reader.readAsDataURL(blob);
+});
+
+const readPhotoDimensions = (dataUrl) => new Promise((resolve, reject) => {
+  const image = new Image();
+  image.onload = () => resolve({ width: image.naturalWidth, height: image.naturalHeight });
+  image.onerror = () => reject(new Error('A family photo could not be measured for the poster.'));
+  image.src = dataUrl;
 });
 
 const loadChristmasBackground = () => {
@@ -77,62 +93,6 @@ const loadChristmasBackground = () => {
       .then(readBlobAsDataUrl);
   }
   return christmasBackgroundDataUrlPromise;
-};
-
-const loadPhotoImage = (file) => new Promise((resolve, reject) => {
-  const url = URL.createObjectURL(file);
-  const image = new Image();
-  image.onload = () => resolve({ image, url });
-  image.onerror = () => {
-    URL.revokeObjectURL(url);
-    reject(new Error('The image decoder rejected this file.'));
-  };
-  image.src = url;
-});
-
-const compressPhoto = async (file) => {
-  let source;
-  let width;
-  let height;
-  let closeSource = () => {};
-  try {
-    const bitmap = await createImageBitmap(file);
-    source = bitmap;
-    width = bitmap.width;
-    height = bitmap.height;
-    closeSource = () => bitmap.close();
-  } catch {
-    try {
-      // Draw the decoded <img> directly. Calling createImageBitmap again here
-      // would repeat the same failure on browsers with a limited bitmap decoder.
-      const loaded = await loadPhotoImage(file);
-      source = loaded.image;
-      width = loaded.image.naturalWidth;
-      height = loaded.image.naturalHeight;
-      closeSource = () => URL.revokeObjectURL(loaded.url);
-    } catch {
-      if (file.type === 'image/heic' || file.type === 'image/heif') {
-        throw new Error('This browser could not read this HEIC photo. Convert it to JPG or PNG and try again.');
-      }
-      throw new Error('This photo could not be decoded. Try saving it as JPG or PNG and choose it again.');
-    }
-  }
-
-  const scale = Math.min(1, 2400 / Math.max(width, height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(width * scale));
-  canvas.height = Math.max(1, Math.round(height * scale));
-  const context = canvas.getContext('2d');
-  if (!context) {
-    closeSource();
-    throw new Error('Your browser could not prepare this photo.');
-  }
-  context.drawImage(source, 0, 0, canvas.width, canvas.height);
-  closeSource();
-  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.94));
-  if (!blob) throw new Error('Your browser could not prepare this photo.');
-  if (blob.size > maxStoredPhotoSize) throw new Error('A photo is still too large after compression. Try a smaller image.');
-  return blob;
 };
 
 const removeUploadedPhotos = async (paths) => {
@@ -151,10 +111,7 @@ photoInput.addEventListener('change', () => {
     setStatus(createStatus, 'Choose no more than six photos.', true);
     return;
   }
-  const invalidFile = files.find((file) => (
-    !allowedPhotoTypes.has(file.type)
-    || file.size > maxOriginalPhotoSize
-  ));
+  const invalidFile = files.find((file) => file.size < 1 || file.size > maxOriginalPhotoSize);
   if (invalidFile) {
     photoInput.value = '';
     setStatus(createStatus, 'Choose a supported photo up to 15 MB.', true);
@@ -183,6 +140,7 @@ const showSignIn = (message = '') => {
 };
 
 const showCreateForm = () => {
+  christmasIntro.hidden = true;
   signInPanel.hidden = true;
   posterResult.hidden = true;
   giftState.hidden = true;
@@ -196,8 +154,12 @@ const showGiftStatus = (message, isError = false) => {
 };
 
 const renderGift = async (gift) => {
+  christmasIntro.hidden = true;
   currentGift = gift;
   const year = new Date(gift.created_at).getFullYear();
+  const photoDimensions = gift.photo_data_urls?.length
+    ? await Promise.all(gift.photo_data_urls.map(readPhotoDimensions))
+    : [];
   const svg = gift.photo_data_urls?.length
     ? createChristmasMemoryPosterSvg({
       recipientName: gift.recipient_name,
@@ -205,6 +167,7 @@ const renderGift = async (gift) => {
       message: gift.message,
       year,
       photos: gift.photo_data_urls,
+      photoDimensions,
       template: gift.template_id,
       backgroundImageDataUrl: await loadChristmasBackground(),
       logoDataUrl: christmasLogoDataUrl
@@ -343,7 +306,7 @@ createForm.addEventListener('submit', async (event) => {
     photoInput.focus();
     return;
   }
-  if (files.some((file) => !allowedPhotoTypes.has(file.type) || file.size > maxOriginalPhotoSize)) {
+  if (files.some((file) => file.size < 1 || file.size > maxOriginalPhotoSize)) {
     setStatus(createStatus, 'Choose supported photos up to 15 MB each.', true);
     photoInput.focus();
     return;
@@ -365,7 +328,11 @@ createForm.addEventListener('submit', async (event) => {
     for (let index = 0; index < files.length; index += 1) {
       const file = files[index];
       setStatus(createStatus, `Preparing family photo ${index + 1} of ${files.length}…`);
-      const compressed = await compressPhoto(file);
+      const compressed = await sanitizeRasterImage(file, {
+        maxInputBytes: maxOriginalPhotoSize,
+        maxOutputBytes: maxStoredPhotoSize,
+        quality: 0.94
+      });
       combinedPhotoSize += compressed.size;
       if (combinedPhotoSize > maxCombinedPhotoSize) {
         throw new Error('Together, the compressed photos are too large. Choose fewer or smaller photos.');
@@ -442,8 +409,8 @@ downloadButton.addEventListener('click', async () => {
   const image = new Image();
   image.onload = () => {
     const canvas = document.createElement('canvas');
-    canvas.width = 1080;
-    canvas.height = 1350;
+    canvas.width = 2160;
+    canvas.height = 2700;
     const context = canvas.getContext('2d');
     if (!context) {
       showGiftStatus('Your browser could not prepare the poster download.', true);
@@ -485,6 +452,7 @@ createAnotherButton.addEventListener('click', () => {
 });
 
 const initialize = async () => {
+  christmasIntro.hidden = true;
   if (giftId) {
     document.title = 'Your Christmas Surprise | Onchari Group';
     document.getElementById('christmas-page-title').textContent = 'Someone sent you a Christmas surprise.';
@@ -494,6 +462,7 @@ const initialize = async () => {
     if (giftId) {
       showGiftStatus('This surprise could not be opened right now. Please try again later.', true);
     } else {
+      showChristmasIntroOnce();
       showSignIn('Account sign-in is not connected yet. Please try again later.');
       signInButton.disabled = true;
     }
@@ -503,6 +472,8 @@ const initialize = async () => {
     authSessionObserved = true;
     currentUser = session?.user || null;
     if (currentUser && !giftId) {
+      christmasIntro.hidden = true;
+      markChristmasIntroSeen();
       senderInput.value = currentUser.user_metadata?.full_name
         || currentUser.user_metadata?.name
         || senderInput.value;
@@ -512,10 +483,19 @@ const initialize = async () => {
   const { data, error } = await supabase.auth.getSession();
   if (error) {
     if (giftId) showGiftStatus(`Could not check your sign-in status: ${error.message}`, true);
-    else showSignIn(`Could not check your sign-in status: ${error.message}`);
+    else {
+      showChristmasIntroOnce();
+      showSignIn(`Could not check your sign-in status: ${error.message}`);
+    }
     return;
   }
   if (!authSessionObserved) currentUser = data.session?.user || null;
+  if (currentUser) {
+    christmasIntro.hidden = true;
+    markChristmasIntroSeen();
+  } else {
+    showChristmasIntroOnce();
+  }
   if (currentUser && !senderInput.value) {
     senderInput.value = currentUser.user_metadata?.full_name
       || currentUser.user_metadata?.name

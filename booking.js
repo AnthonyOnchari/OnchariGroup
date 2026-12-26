@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const dashboardLink = document.getElementById('booking-dashboard-link');
   const accountLink = document.querySelector('.booking-account-prompt a');
   const accountPrompt = document.querySelector('.booking-account-prompt');
+  const sessionStatus = document.getElementById('booking-session-status');
   const progressHeader = document.querySelector('.booking-progress');
   const saveToCartButton = document.getElementById('save-to-cart');
   const submitButton = form.querySelector('button[type="submit"]');
@@ -25,6 +26,37 @@ document.addEventListener('DOMContentLoaded', () => {
 
   saveToCartButton.hidden = !supabaseConfigured;
   bookingStatus.hidden = true;
+
+  const renderSessionState = (session) => {
+    accountPrompt.hidden = Boolean(session);
+    sessionStatus.hidden = !session;
+    if (!session) return;
+    const user = session.user;
+    const name = user.user_metadata?.full_name || user.user_metadata?.name || '';
+    const email = user.email || '';
+    sessionStatus.textContent = `Signed in${name ? ` as ${name}` : email ? ` as ${email}` : ''}. Your project request will be saved to your account.`;
+    const nameInput = document.getElementById('booking-name');
+    const emailInput = document.getElementById('booking-email');
+    const phoneInput = document.getElementById('booking-phone');
+    if (!nameInput.value && name) nameInput.value = name;
+    if (!emailInput.value && email) emailInput.value = email;
+    if (!phoneInput.value && user.phone) phoneInput.value = user.phone;
+  };
+
+  if (supabaseConfigured) {
+    let authStateObserved = false;
+    supabase.auth.onAuthStateChange((_event, session) => {
+      authStateObserved = true;
+      renderSessionState(session);
+    });
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!authStateObserved) renderSessionState(error ? null : data.session);
+    }).catch(() => {
+      if (!authStateObserved) accountPrompt.hidden = false;
+    });
+  } else {
+    accountPrompt.hidden = false;
+  }
 
   const showConfirmationOnly = () => {
     form.hidden = true;

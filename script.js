@@ -423,7 +423,7 @@ document.addEventListener('DOMContentLoaded', () => {
       popup.className = 'site-popup';
       popup.setAttribute('role', 'dialog');
       popup.setAttribute('aria-modal', 'true');
-      popup.innerHTML = '<div class="site-popup-card"><div class="site-popup-bar"><strong></strong><span class="site-popup-actions"><a class="site-popup-external" target="_blank" rel="noopener noreferrer">Open in new tab</a><button class="site-popup-close" type="button" aria-label="Close">&times;</button></span></div><iframe sandbox="allow-scripts allow-same-origin allow-forms allow-popups" referrerpolicy="no-referrer"></iframe></div>';
+      popup.innerHTML = '<div class="site-popup-card"><div class="site-popup-bar"><strong></strong><span class="site-popup-actions"><a class="site-popup-external" target="_blank" rel="noopener noreferrer">Open in new tab</a><button class="site-popup-close" type="button" aria-label="Close">&times;</button></span></div><iframe sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe></div>';
       popup.querySelector('strong').textContent = siteCard.dataset.name;
       popup.querySelector('.site-popup-external').href = url;
       popup.querySelector('iframe').src = siteCard.dataset.preview || url;

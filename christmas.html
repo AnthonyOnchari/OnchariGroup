@@ -33,7 +33,7 @@
     </header>
 
     <main class="christmas-page">
-      <section class="christmas-page-intro">
+      <section id="christmas-page-intro" class="christmas-page-intro" hidden>
         <div class="christmas-intro-copy">
           <span class="christmas-page-kicker">A Christmas surprise from Onchari Group</span>
           <h1 id="christmas-page-title">Wrap a little joy in a surprise.</h1>
@@ -66,7 +66,7 @@
         <label for="christmas-message">Your Christmas message</label>
         <textarea id="christmas-message" name="message" rows="3" maxlength="160" required>Wishing you a warm Christmas filled with beautiful family memories.</textarea>
         <label for="christmas-photos">Add family memories</label>
-        <input id="christmas-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" multiple required />
+        <input id="christmas-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required />
         <p class="christmas-photo-help">Choose 1–6 photos. We’ll arrange them in one of two festive collage designs. Anyone with the shared card link can view them.</p>
         <div id="christmas-photo-previews" class="christmas-photo-previews" aria-live="polite"></div>
         <button id="christmas-create-button" class="button" type="submit">Make the poster</button>
