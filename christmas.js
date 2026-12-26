@@ -53,6 +53,7 @@ let currentGift = null;
 let posterUrl = '';
 let downloadReturnPending = params.get('download') === '1';
 let previewUrls = [];
+let christmasBackgroundDataUrlPromise;
 
 const setStatus = (element, message, isError = false) => {
   element.textContent = message;
@@ -65,6 +66,18 @@ const readBlobAsDataUrl = (blob) => new Promise((resolve, reject) => {
   reader.onerror = () => reject(reader.error || new Error('Could not read the selected photo.'));
   reader.readAsDataURL(blob);
 });
+
+const loadChristmasBackground = () => {
+  if (!christmasBackgroundDataUrlPromise) {
+    christmasBackgroundDataUrlPromise = fetch(christmasMemoryBackgroundUrl)
+      .then((response) => {
+        if (!response.ok) throw new Error('The Christmas poster background could not be loaded.');
+        return response.blob();
+      })
+      .then(readBlobAsDataUrl);
+  }
+  return christmasBackgroundDataUrlPromise;
+};
 
 const loadPhotoImage = (file) => new Promise((resolve, reject) => {
   const url = URL.createObjectURL(file);
@@ -182,7 +195,7 @@ const showGiftStatus = (message, isError = false) => {
   setStatus(giftStatus, message, isError);
 };
 
-const renderGift = (gift) => {
+const renderGift = async (gift) => {
   currentGift = gift;
   const year = new Date(gift.created_at).getFullYear();
   const svg = gift.photo_data_urls?.length
@@ -193,7 +206,7 @@ const renderGift = (gift) => {
       year,
       photos: gift.photo_data_urls,
       template: gift.template_id,
-      backgroundImageUrl: christmasMemoryBackgroundUrl,
+      backgroundImageDataUrl: await loadChristmasBackground(),
       logoDataUrl: christmasLogoDataUrl
     })
     : createChristmasPosterSvg(gift.recipient_name, year, christmasLogoDataUrl);
@@ -267,7 +280,7 @@ const loadSharedGift = async () => {
     if (!photo) throw new Error('A family photo could not be loaded.');
     return readBlobAsDataUrl(photo);
   }));
-  renderGift({ ...gift, share_id: giftId, photo_data_urls: photoDataUrls });
+  await renderGift({ ...gift, share_id: giftId, photo_data_urls: photoDataUrls });
 };
 
 const startGoogleSignIn = async (
@@ -409,7 +422,7 @@ createForm.addEventListener('submit', async (event) => {
   if (createdGift) {
     window.history.replaceState(null, '', `christmas.html?gift=${encodeURIComponent(shareId)}`);
     try {
-      renderGift(createdGift);
+      await renderGift(createdGift);
     } catch (error) {
       showGiftStatus(
         `Your memory card was saved, but the poster could not be displayed: ${error instanceof Error ? error.message : 'Please reload to open it.'}`,
