@@ -12,6 +12,8 @@
 
 The New Year memory-card creator uses the existing `20261225000000_christmas_gifts.sql` and `20261225000002_christmas_memory_cards.sql` schema (apply all migrations in filename order). Those migrations add the sender name, personal message, randomized layout, and photo paths, plus a public image bucket. Signed-in creators can upload up to six photos; anyone with a card link can view its poster and photos. The poster's download button prompts for sign-in and returns the visitor to the same poster; viewing an image in a browser cannot prevent screenshots or other browser-based saving.
 
+The six-photo statement above is the schema's compatibility limit only: the website's current create form accepts up to three photos for a balanced layout. Older cards with up to six photos continue to work.
+
 ## Staff access and document sequence
 
 New accounts receive the `customer` role. After signing in once, promote the business account that will manage bookings by running this in the SQL editor, replacing the email:

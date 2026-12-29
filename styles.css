@@ -105,116 +105,6 @@ html.home-images-loading .home-image-loader {
   font-size: 0.88rem;
 }
 
-.christmas-greeting-backdrop {
-  position: fixed;
-  z-index: 2000;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: rgba(7, 16, 33, 0.62);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
-body.christmas-greeting-open > :not(.christmas-greeting-backdrop) {
-  filter: blur(7px);
-  pointer-events: none;
-  user-select: none;
-}
-
-.christmas-greeting {
-  position: relative;
-  width: min(390px, 100%);
-  padding: 32px 26px 26px;
-  overflow: hidden;
-  border: 1px solid #d6c391;
-  border-radius: 14px;
-  background: #fffaf7;
-  box-shadow: 0 18px 48px rgba(2, 8, 20, 0.38);
-  color: var(--ink);
-  text-align: center;
-}
-
-.christmas-greeting-profile-button {
-  display: grid;
-  width: 76px;
-  height: 76px;
-  margin: 20px auto 10px;
-  place-items: center;
-  border-radius: 50%;
-  border: 1px solid #d6c391;
-  background: #f5eedb;
-  color: #172946;
-  cursor: pointer;
-  transition: background-color 160ms ease, transform 160ms ease;
-}
-
-.christmas-greeting-profile-button:hover {
-  transform: translateY(-2px);
-  background: #ece0bd;
-}
-
-.christmas-greeting-profile-button:focus-visible {
-  outline: 3px solid #b58a4a;
-  outline-offset: 3px;
-}
-
-.christmas-greeting-profile-button svg {
-  width: 42px;
-  height: 42px;
-}
-
-.christmas-greeting-profile-button circle {
-  fill: currentColor;
-}
-
-.christmas-greeting-profile-button path {
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-width: 4;
-}
-
-.christmas-greeting-hint {
-  display: block;
-  margin-top: 2px;
-  color: #8a682e;
-  font-size: 0.84rem;
-  font-weight: 600;
-}
-
-.christmas-greeting h2 {
-  margin: 0 24px 10px;
-  color: #172946;
-  font-size: 1.35rem;
-  line-height: 1.2;
-}
-
-.christmas-greeting p {
-  margin: 0;
-  color: #55454a;
-  font-size: 0.95rem;
-  line-height: 1.55;
-}
-
-.christmas-greeting-close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(23, 41, 70, 0.08);
-  color: #172946;
-  cursor: pointer;
-  font-size: 1.3rem;
-  line-height: 1;
-}
-
 @keyframes home-image-loader-spin {
   to { transform: rotate(360deg); }
 }
@@ -2902,9 +2792,13 @@ body[data-page="about"] .site-header {
   font-size: 0.84rem;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
 }
-.hero-cover .hero-actions { align-items: center; margin-top: 20px; }
+.hero-cover .hero-actions { align-items: center; flex-wrap: nowrap; gap: 8px; margin-top: 20px; }
 .hero-cover .hero-actions .button,
-.hero-cover .button-ghost { font-size: 0.86rem; }
+.hero-cover .button-ghost {
+  padding: 0.62rem 0.68rem;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
 .hero-cover .button { background: #fff; color: #173b30; }
 .hero-cover .button:hover { background: #eaf3e7; }
 .hero-cover .hero-new-year-button { background: #d7ed9f; color: #173b30; }
@@ -3059,9 +2953,9 @@ body[data-page="about"] .site-header {
   .hero-cover-content { justify-content: flex-end; padding-top: 0; padding-bottom: 0; }
   .hero-cover h1 { margin-bottom: 12px; font-size: clamp(2.1rem, 7.2vw, 3rem); }
   .hero-cover .lead { font-size: 0.78rem; }
-  .hero-cover .hero-actions { gap: 10px; margin-top: 14px; }
+  .hero-cover .hero-actions { gap: 6px; margin-top: 14px; }
   .hero-cover .hero-actions .button,
-  .hero-cover .button-ghost { padding: 0.68rem 0.95rem; font-size: 0.75rem; }
+  .hero-cover .button-ghost { padding: 0.52rem 0.42rem; font-size: 0.66rem; }
   .hero-cover-footer { margin-top: 25px; font-size: 0.66rem; }
   .hero-index { justify-content: space-between; }
 }
@@ -3069,7 +2963,9 @@ body[data-page="about"] .site-header {
 @media (max-width: 420px) {
   .hero-cover { min-height: 610px; }
   .hero-cover h1 { font-size: 2.2rem; }
-  .hero-cover .hero-actions { align-items: center; flex-direction: row; flex-wrap: wrap; gap: 8px; }
+  .hero-cover .hero-actions { align-items: center; flex-direction: row; flex-wrap: nowrap; gap: 4px; }
+  .hero-cover .hero-actions .button,
+  .hero-cover .button-ghost { padding: 0.42rem 0.22rem; font-size: 0.62rem; }
   .hero-cover-footer { padding-top: 18px; }
 }
 
@@ -7682,6 +7578,15 @@ body[data-page="admin"] .assistant-quality-note {
   font: inherit;
 }
 
+.christmas-create-panel .christmas-recipient-input {
+  border: 0;
+  border-bottom: 2px solid #c9a45c;
+  border-radius: 0;
+  background: transparent;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.08rem;
+}
+
 .christmas-create-panel textarea {
   min-height: 112px;
   resize: vertical;
@@ -7773,7 +7678,7 @@ body[data-page="admin"] .assistant-quality-note {
 .christmas-poster-result.is-revealing {
   opacity: 1;
   transform: translateY(0) scale(1);
-  transition: opacity 460ms ease, transform 460ms ease;
+  transition: opacity 300ms ease, transform 300ms ease;
 }
 
 .christmas-poster-copy {
@@ -7801,6 +7706,15 @@ body[data-page="admin"] .assistant-quality-note {
   border-radius: 12px;
   background: #101b31;
   box-shadow: 0 24px 70px rgba(10, 2, 6, 0.38);
+}
+
+.christmas-poster-result.is-revealing .christmas-poster-image {
+  animation: christmas-poster-arrive 460ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+@keyframes christmas-poster-arrive {
+  from { opacity: 0; transform: translateY(12px) rotate(-1deg) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
 }
 
 .christmas-poster-actions {
@@ -7933,6 +7847,7 @@ body[data-page="admin"] .assistant-quality-note {
     transform: none;
     transition: none;
   }
+  .christmas-poster-result.is-revealing .christmas-poster-image { animation: none; }
 }
 
 @media (min-width: 1200px) {

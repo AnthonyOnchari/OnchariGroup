@@ -6,7 +6,7 @@
     <meta name="description" content="Create a personalized New Year memory poster with your photos and send a New Year surprise to someone you love." />
     <meta name="robots" content="noindex, nofollow" />
     <title>Happy New Year | Onchari Group</title>
-    <link rel="stylesheet" href="styles.css?v=christmas-gifts-v4-20261225" />
+    <link rel="stylesheet" href="styles.css?v=christmas-gifts-v5-20261229" />
     <link rel="icon" type="image/png" href="assets/logo/Onchari Group Logo white bg (1).png" />
   </head>
   <body data-page="christmas">
@@ -60,15 +60,15 @@
       <form id="christmas-create-form" class="christmas-create-panel" hidden>
         <span class="christmas-page-kicker">A fresh start, made personal</span>
         <h2>Make a New Year memory poster</h2>
-        <label for="christmas-recipient-name">Who is this wish for?</label>
-        <input id="christmas-recipient-name" name="recipient" type="text" maxlength="80" autocomplete="off" placeholder="Their name" required />
-        <label for="christmas-sender-name">Your name</label>
-        <input id="christmas-sender-name" name="sender" type="text" maxlength="80" autocomplete="name" placeholder="Who is sending this wish?" required />
-        <label for="christmas-message">Your New Year message</label>
+        <label for="christmas-recipient-name">Who are you making this for?</label>
+        <input id="christmas-recipient-name" class="christmas-recipient-input" name="recipient" type="text" maxlength="80" autocomplete="off" placeholder="A name you call them by" required />
+        <label for="christmas-sender-name">And who is it from?</label>
+        <input id="christmas-sender-name" name="sender" type="text" maxlength="80" autocomplete="name" placeholder="Your name" required />
+        <label for="christmas-message">Add a few words for them</label>
         <textarea id="christmas-message" name="message" rows="3" maxlength="160" required>Wishing you a year filled with warmth, laughter and beautiful family memories.</textarea>
         <label for="christmas-photos">Add family memories</label>
         <input id="christmas-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required />
-        <p class="christmas-photo-help">Choose 1–6 photos. We’ll turn them into a keepsake-style New Year poster. Anyone with the shared link can view it.</p>
+        <p class="christmas-photo-help">Choose 1–3 photos. Anyone with the link can open the card.</p>
         <div id="christmas-photo-previews" class="christmas-photo-previews" aria-live="polite"></div>
         <button id="christmas-create-button" class="button" type="submit">Create my New Year poster</button>
         <p id="christmas-create-status" class="form-message" role="status" aria-live="polite"></p>

@@ -3,8 +3,6 @@ import { supabase, supabaseConfigured } from './supabase-client.js';
 import { getAssistantReply } from './lib/assistant.js';
 import { getChristmasReturnPath } from './lib/christmas-poster.js';
 import {
-  getNewYearGreetingContent,
-  isNewYearGreetingActive,
   isNewYearGeneratorButtonActive,
   isChristmasHatActive
 } from './lib/seasonal.js';
@@ -46,144 +44,6 @@ const revealHomeAfterImagesLoad = () => {
   });
 };
 
-const newYearGreetingDismissedKey = 'og-new-year-greeting-dismissed-2027';
-
-const showNewYearGreeting = async () => {
-  if (!isNewYearGreetingActive()
-    || ['admin', 'christmas'].includes(document.body.dataset.page)
-    || sessionStorage.getItem('og-after-signin')) return;
-
-  try {
-    if (localStorage.getItem(newYearGreetingDismissedKey)) return;
-  } catch (error) {
-    console.error('Could not check whether the New Year greeting was dismissed.', error);
-  }
-
-  let isSignedIn = false;
-  if (supabaseConfigured && supabase) {
-    try {
-      const { data, error } = await supabase.auth.getSession();
-      if (error) {
-        console.error('Could not check sign-in status for the New Year greeting.', error);
-        return;
-      }
-      isSignedIn = Boolean(data.session?.user);
-    } catch (error) {
-      console.error('Could not check sign-in status for the New Year greeting.', error);
-      return;
-    }
-  }
-  const greetingContent = getNewYearGreetingContent(isSignedIn);
-
-  const backdrop = document.createElement('div');
-  backdrop.className = 'christmas-greeting-backdrop';
-  const popup = document.createElement('section');
-  popup.className = 'christmas-greeting';
-  popup.setAttribute('role', 'dialog');
-  popup.setAttribute('aria-modal', 'true');
-  popup.setAttribute('aria-labelledby', 'christmas-greeting-title');
-  const title = document.createElement('h2');
-  title.id = 'christmas-greeting-title';
-  title.textContent = greetingContent.title;
-  const message = document.createElement('p');
-  message.textContent = greetingContent.message;
-  const profileButton = document.createElement('button');
-  profileButton.type = 'button';
-  profileButton.className = 'christmas-greeting-profile-button';
-  profileButton.setAttribute('aria-label', greetingContent.actionLabel);
-  const profileIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  profileIcon.setAttribute('viewBox', '0 0 48 48');
-  profileIcon.setAttribute('aria-hidden', 'true');
-  const profileHead = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-  profileHead.setAttribute('cx', '24');
-  profileHead.setAttribute('cy', '16');
-  profileHead.setAttribute('r', '8');
-  const profileShoulders = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  profileShoulders.setAttribute('d', 'M8 42c1-9 7-14 16-14s15 5 16 14');
-  profileIcon.append(profileHead, profileShoulders);
-  profileButton.append(profileIcon);
-  const profileHint = document.createElement('span');
-  profileHint.className = 'christmas-greeting-hint';
-  profileHint.textContent = greetingContent.hint;
-  const close = document.createElement('button');
-  close.type = 'button';
-  close.className = 'christmas-greeting-close';
-  close.setAttribute('aria-label', 'Close New Year greeting');
-  close.textContent = '×';
-  const background = [...document.body.children];
-  const previousFocus = document.activeElement;
-  const closePopup = () => {
-    try {
-      localStorage.setItem(newYearGreetingDismissedKey, '1');
-    } catch (error) {
-      console.error('Could not save dismissal of the New Year greeting.', error);
-    }
-    backdrop.remove();
-    document.body.classList.remove('christmas-greeting-open');
-    background.forEach((element) => { element.inert = false; });
-    document.removeEventListener('keydown', handleKeydown);
-    if (previousFocus instanceof HTMLElement) previousFocus.focus();
-  };
-  const handleKeydown = (event) => {
-    if (event.key === 'Escape') closePopup();
-    if (event.key === 'Tab') {
-      const focusable = [profileButton, close];
-      const index = focusable.indexOf(document.activeElement);
-      if (event.shiftKey && index === 0) {
-        event.preventDefault();
-        close.focus();
-      } else if (!event.shiftKey && index === focusable.length - 1) {
-        event.preventDefault();
-        profileButton.focus();
-      }
-    }
-  };
-  close.addEventListener('click', closePopup);
-  profileButton.addEventListener('click', async () => {
-    closePopup();
-    const signInPrompt = {
-      title: 'Create a New Year surprise',
-      message: 'Make a personalized poster and keep it in your account.',
-      afterSignIn: 'christmas.html?create=1'
-    };
-    try {
-      const { supabase, supabaseConfigured } = await import('./supabase-client.js');
-      if (!supabaseConfigured) {
-        showSignInModal(signInPrompt);
-        return;
-      }
-      const { data, error } = await supabase.auth.getSession();
-      if (error) {
-        showSignInModal({
-          ...signInPrompt,
-          statusMessage: `Could not check your sign-in status: ${error.message}`
-        });
-        return;
-      }
-      if (data.session?.user) {
-        window.location.assign('christmas.html?create=1');
-        return;
-      }
-      showSignInModal(signInPrompt);
-    } catch (error) {
-      showSignInModal({
-        ...signInPrompt,
-        statusMessage: error instanceof Error ? error.message : 'Could not check your sign-in status.'
-      });
-    }
-  });
-  backdrop.addEventListener('click', (event) => {
-    if (event.target === backdrop) closePopup();
-  });
-  document.addEventListener('keydown', handleKeydown);
-  popup.append(title, message, profileButton, profileHint, close);
-  backdrop.append(popup);
-  document.body.classList.add('christmas-greeting-open');
-  background.forEach((element) => { element.inert = true; });
-  document.body.append(backdrop);
-  close.focus();
-};
-
 document.addEventListener('DOMContentLoaded', () => {
   const body = document.body;
   const page = body.dataset.page;
@@ -193,8 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (newYearGeneratorButton && isNewYearGeneratorButtonActive()) {
     newYearGeneratorButton.hidden = false;
   }
-  const pageReady = page === 'home' ? revealHomeAfterImagesLoad() : Promise.resolve();
-  pageReady.then(showNewYearGreeting);
+  if (page === 'home') revealHomeAfterImagesLoad();
 
   const navLinks = document.querySelectorAll('.nav-links a, .mobile-menu a');
   navLinks.forEach((link) => {

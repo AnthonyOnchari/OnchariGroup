@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getNewYearGreetingYear } from '../lib/christmas-poster.js';
 import { createNewYearMemoryPosterSvg, createNewYearPosterSvg } from '../lib/new-year-poster.js';
+import { createSignaturePosterSvg } from '../lib/new-year-signature.js';
 
 test('chooses the next New Year in December and the current year in January', () => {
   assert.equal(getNewYearGreetingYear(new Date('2026-12-29T12:00:00.000Z')), 2027);
@@ -95,6 +96,24 @@ test('keeps four uploaded photos in separate non-overlapping frames', () => {
       assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
     }
   }
+});
+
+test('centers extra saved photos within the signature poster', () => {
+  const poster = createSignaturePosterSvg({
+    background: 'data:image/png;base64,background',
+    cutout: 'data:image/png;base64,cutout',
+    backCutout: 'data:image/png;base64,back-cutout',
+    insetPhotos: Array.from({ length: 4 }, (_, index) => `data:image/jpeg;base64,photo-${index}`),
+    recipientName: 'Sam',
+    senderName: 'Family',
+    year: 2027
+  });
+  const frames = [...poster.matchAll(/<rect x="([\d.]+)" y="812" width="238" height="166"/g)]
+    .map(([, x]) => Number(x));
+
+  assert.equal(frames.length, 4);
+  assert.equal(frames[0], 37);
+  assert.ok(frames[3] + 238 <= 1080);
 });
 
 test('rejects invalid poster details, layouts, and photo counts', () => {

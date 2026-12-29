@@ -7,7 +7,7 @@ import {
   normalizeChristmasRecipient
 } from './lib/christmas-poster.js';
 import { createNewYearPosterSvg } from './lib/new-year-poster.js';
-import { createNewYearMemoryPosterSvg } from './lib/new-year-cutout.js';
+import { createNewYearMemoryPosterSvg, preloadNewYearCutout } from './lib/new-year-cutout.js';
 import { sanitizeRasterImage } from './lib/image-upload.js';
 import { supabase, supabaseConfigured } from './supabase-client.js';
 
@@ -38,7 +38,7 @@ const createIntent = params.get('create') === '1';
 const christmasIntro = document.getElementById('christmas-page-intro');
 const christmasIntroSeenKey = 'og-new-year-intro-seen-2027';
 const memoryBucket = 'christmas-memories';
-const maxPhotoCount = 6;
+const maxPhotoCount = 3;
 const maxOriginalPhotoSize = 15 * 1024 * 1024;
 const maxStoredPhotoSize = 3 * 1024 * 1024;
 const maxCombinedPhotoSize = 10 * 1024 * 1024;
@@ -102,7 +102,7 @@ photoInput.addEventListener('change', () => {
   const files = Array.from(photoInput.files || []);
   if (files.length > maxPhotoCount) {
     photoInput.value = '';
-    setStatus(createStatus, 'Choose no more than six photos.', true);
+    setStatus(createStatus, 'Choose no more than three photos.', true);
     return;
   }
   const invalidFile = files.find((file) => file.size < 1 || file.size > maxOriginalPhotoSize);
@@ -147,13 +147,14 @@ const showGiftStatus = (message, isError = false) => {
   setStatus(giftStatus, message, isError);
 };
 
-const renderGift = async (gift) => {
+const renderGift = async (gift, onProgress = () => {}) => {
   christmasIntro.hidden = true;
   currentGift = gift;
   const year = getNewYearGreetingYear(new Date(gift.created_at));
   const message = gift.message === 'Wishing you a warm Christmas filled with beautiful family memories.'
     ? 'Wishing you a year filled with warmth, laughter and beautiful family memories.'
     : gift.message;
+  onProgress('Unwrapping your surprise… Step 3 of 3: preparing your poster.');
   const backgroundImageDataUrl = await loadNewYearBackground();
   const svg = gift.photo_data_urls?.length
     ? await createNewYearMemoryPosterSvg({
@@ -164,12 +165,32 @@ const renderGift = async (gift) => {
       photos: gift.photo_data_urls,
       template: gift.template_id,
       logoDataUrl: christmasLogoDataUrl,
-      backgroundImageDataUrl
+      backgroundImageDataUrl,
+      onProgress: (progress) => {
+        if (progress.stage === 'cutout') {
+          onProgress(progress.complete
+            ? `Unwrapping your surprise… Step 3 of 3: photo cutouts ${progress.current} of ${progress.total} ready.`
+            : `Unwrapping your surprise… Step 3 of 3: preparing photo ${progress.current} of ${progress.total}.`);
+        } else if (progress.stage === 'model-download') {
+          const percent = progress.total > 0 ? Math.round((progress.current / progress.total) * 100) : 0;
+          const computeStep = progress.key.slice('compute:'.length);
+          const operation = {
+            decode: 'reading',
+            inference: 'removing the background from',
+            mask: 'finishing the cutout for'
+          }[computeStep];
+          const activity = progress.key.startsWith('compute:')
+            ? `${operation || 'processing'} photo ${progress.photo} of ${progress.photoCount}`
+            : `loading poster tools ${percent}%`;
+          onProgress(`Unwrapping your surprise… Step 3 of 3: ${activity}.`);
+        }
+      }
     })
     : createNewYearPosterSvg(gift.recipient_name, year, christmasLogoDataUrl, backgroundImageDataUrl);
   if (posterUrl) URL.revokeObjectURL(posterUrl);
   posterUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   posterImage.src = posterUrl;
+  await posterImage.decode();
   posterImage.alt = gift.sender_name
     ? `New Year memory poster from ${gift.sender_name} for ${gift.recipient_name}`
     : `Happy New Year ${gift.recipient_name} poster`;
@@ -216,7 +237,7 @@ const loadSharedGift = async () => {
     showGiftStatus('This New Year surprise link is not valid.', true);
     return;
   }
-  showGiftStatus('Unwrapping your surprise…');
+  showGiftStatus('Unwrapping your surprise… Step 1 of 3: finding your gift.');
   const { data, error } = await supabase.rpc('get_christmas_gift', { p_share_id: giftId });
   if (error) {
     showGiftStatus(`We could not load this surprise: ${error.message}`, true);
@@ -228,16 +249,35 @@ const loadSharedGift = async () => {
     return;
   }
   const photoPaths = gift.photo_paths || [];
-  const photoDataUrls = await Promise.all(photoPaths.map(async (path) => {
-    if (!memoryPhotoPathPattern.test(path)) {
-      throw new Error('This New Year card contains an invalid photo reference.');
-    }
+  if (photoPaths.some((path) => !memoryPhotoPathPattern.test(path))) {
+    throw new Error('This New Year card contains an invalid photo reference.');
+  }
+  let loadedPhotoCount = 0;
+  const photoDataUrlsPromise = Promise.all(photoPaths.map(async (path) => {
     const { data: photo, error: photoError } = await supabase.storage.from(memoryBucket).download(path);
     if (photoError) throw new Error(`A family photo could not be loaded: ${photoError.message}`);
     if (!photo) throw new Error('A family photo could not be loaded.');
-    return readBlobAsDataUrl(photo);
+    const dataUrl = await readBlobAsDataUrl(photo);
+    loadedPhotoCount += 1;
+    showGiftStatus(`Unwrapping your surprise… Step 2 of 3: photos ${loadedPhotoCount} of ${photoPaths.length} loaded.`);
+    return dataUrl;
   }));
-  await renderGift({ ...gift, share_id: giftId, photo_data_urls: photoDataUrls });
+  const backgroundPromise = loadNewYearBackground();
+  if (photoPaths.length) {
+    showGiftStatus(`Unwrapping your surprise… Step 2 of 3: loading 0 of ${photoPaths.length} photos and preparing image tools.`);
+    await Promise.all([
+      photoDataUrlsPromise,
+      backgroundPromise,
+      preloadNewYearCutout((progress) => {
+        const percent = progress.total > 0 ? Math.round((progress.current / progress.total) * 100) : 0;
+        showGiftStatus(`Unwrapping your surprise… Step 2 of 3: photos ${loadedPhotoCount} of ${photoPaths.length} loaded; poster tools ${percent}% ready.`);
+      })
+    ]);
+  } else {
+    showGiftStatus('Unwrapping your surprise… Step 2 of 3: this gift has no photos to load.');
+  }
+  const photoDataUrls = await photoDataUrlsPromise;
+  await renderGift({ ...gift, share_id: giftId, photo_data_urls: photoDataUrls }, showGiftStatus);
 };
 
 const startGoogleSignIn = async (
@@ -296,7 +336,7 @@ createForm.addEventListener('submit', async (event) => {
     return;
   }
   if (files.length < 1 || files.length > maxPhotoCount) {
-    setStatus(createStatus, 'Choose between one and six family photos.', true);
+    setStatus(createStatus, 'Choose between one and three family photos.', true);
     photoInput.focus();
     return;
   }
@@ -325,6 +365,7 @@ createForm.addEventListener('submit', async (event) => {
       const compressed = await sanitizeRasterImage(file, {
         maxInputBytes: maxOriginalPhotoSize,
         maxOutputBytes: maxStoredPhotoSize,
+        maxDimension: 1600,
         quality: 0.94
       });
       combinedPhotoSize += compressed.size;
