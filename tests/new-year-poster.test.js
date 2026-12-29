@@ -32,6 +32,9 @@ test('creates polished New Year photo posters in both palettes with safely escap
   assert.match(midnight, /data:image\/jpeg;base64,second-photo/);
   assert.match(midnight, /class="photo-collage-backdrop"/);
   assert.match(midnight, /class="photo-collage-layer"/);
+  assert.match(midnight, /class="photo-collage-backdrop"[^>]+x="120" y="420" width="840" height="500"/);
+  assert.doesNotMatch(midnight, /class="photo-collage-backdrop"[^>]+x="-135"/);
+  assert.match(midnight, /fill="#173b30"/);
   assert.match(midnight, /data:image\/png;base64,christmas-background/);
   assert.match(midnight, /photo-mask-1/);
   assert.doesNotMatch(midnight, /rx="16" fill=/);
