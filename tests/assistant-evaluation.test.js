@@ -10,7 +10,7 @@ test('scores fixed benchmark answers and groups the results by topic', () => {
     'The team reviews your request and follows up with a quote.',
     'Email oncharigroup@gmail.com or call +254 750-600-715.',
     'We are based in Nairobi and also work remotely.',
-    "I'm Onchari Group's automated FAQ assistant, not a human."
+    "I'm M100, the chatbot assistant for Onchari Group. I'm not a human."
   ];
 
   const report = createEvaluationReport(answers, '2026-01-01T00:00:00.000Z');
@@ -45,7 +45,7 @@ test('reports failed questions with the missing expected facts', () => {
   assert.equal(report.passRate, 0);
   assert.deepEqual(report.results[0].missing, ['website design', 'videography']);
   assert.deepEqual(report.results[3].missing, ['business phone']);
-  assert.deepEqual(report.results[5].missing, ['identifies as an automated FAQ assistant', 'clearly says it is not human']);
+  assert.deepEqual(report.results[5].missing, ['identifies as M100', 'identifies Onchari Group', 'clearly says it is not human']);
 });
 
 test('built-in FAQ answers pass the checks used by the staff quality panel', () => {
@@ -58,4 +58,11 @@ test('built-in FAQ answers pass the checks used by the staff quality panel', () 
 
 test('FAQ helper declines unsupported topics rather than inventing an answer', () => {
   assert.equal(getAssistantReply('What will the weather be tomorrow?'), null);
+});
+
+test('identifies the chatbot as M100 when asked who or what it is', () => {
+  const answer = getAssistantReply('Are you M100?');
+
+  assert.match(answer, /M100/);
+  assert.match(answer, /chatbot assistant for Onchari Group/);
 });

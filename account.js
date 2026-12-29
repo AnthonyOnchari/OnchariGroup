@@ -632,6 +632,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('account-sign-out').addEventListener('click', async () => {
     sessionStorage.removeItem('og-chat-visitor');
+    sessionStorage.removeItem('og-chat-visitor-consented');
     sessionStorage.removeItem('og-chat-session');
     const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) {

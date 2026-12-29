@@ -2,6 +2,7 @@ import chatLogoUrl from "./assets/logo/logo-white-160.png";
 import chatAssistantAvatarUrl from "./assets/assistant-headset.png";
 import { supabase, supabaseConfigured } from './supabase-client.js';
 import { getAssistantReply } from './lib/assistant.js';
+import { buildKnowledgeAnswer, getKnowledgeSearchQuery } from './lib/assistant-knowledge.js';
 import { getChristmasReturnPath } from './lib/christmas-poster.js';
 import {
   isNewYearGeneratorButtonActive,
@@ -409,13 +410,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const chatWidget = document.createElement('div');
   chatWidget.className = 'chat-widget';
   chatWidget.innerHTML = `
-    <button class="chat-launcher" type="button" aria-label="Open Onchari Group Assistant" aria-expanded="false">
+    <button class="chat-launcher" type="button" aria-label="Open M100, the Onchari Group chatbot" aria-expanded="false">
       <img class="chat-launcher-avatar" src="${chatAssistantAvatarUrl}" alt="" width="42" height="42" />
       <span class="chat-unread-badge" hidden></span>
     </button>
     <button class="chat-backdrop" type="button" aria-label="Close quote chat"></button>
-    <section class="chat-panel" aria-label="Onchari Group Assistant" aria-hidden="true">
-      <header class="chat-header"><div><strong>Onchari Group Assistant</strong><span><i></i> Built by Anthony Onchari</span></div><button class="chat-close" type="button" aria-label="Close chat">&times;</button></header>
+    <section class="chat-panel" aria-label="M100, the Onchari Group chatbot" aria-hidden="true">
+      <header class="chat-header"><div><strong>M100</strong><span><i></i> Chatbot assistant for Onchari Group</span></div><button class="chat-close" type="button" aria-label="Close chat">&times;</button></header>
       <nav class="chat-view-tabs" aria-label="Assistant views">
         <button class="chat-view-tab is-active" type="button" data-chat-view="assistant">Assistant</button>
         <button class="chat-view-tab" type="button" data-chat-view="messages">Messages <span class="chat-view-unread" hidden></span></button>
@@ -423,7 +424,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="chat-view-panel is-active" data-chat-panel="assistant">
         <div class="chat-messages" aria-live="polite"></div>
         <div class="chat-prompts"><button type="button" data-chat-prompt="What service would suit my business?">Find a service</button><button type="button" data-chat-prompt="I need a quote">Get a quote</button><button type="button" data-chat-prompt="Can I see your work?">See your work</button></div>
-        <form class="chat-form"><input type="text" aria-label="Message the Onchari Group Assistant" placeholder="Tell me what you need..." autocomplete="off" /><button type="submit" aria-label="Send message">Send</button></form>
+        <form class="chat-form"><input type="text" aria-label="Message M100" placeholder="Tell me what you need..." autocomplete="off" /><button type="submit" aria-label="Send message">Send</button></form>
       </div>
       <div class="chat-view-panel" data-chat-panel="messages" hidden>
         <p class="support-account-label" hidden></p>
@@ -504,16 +505,36 @@ document.addEventListener('DOMContentLoaded', () => {
     return value.length > 1 && !requestWords.some((word) => value.includes(word)) && cleanLeadName(text).split(/\s+/).length <= 4;
   };
 
-  let visitor = JSON.parse(sessionStorage.getItem('og-chat-visitor') || 'null');
-  if (visitor && !visitor.typed) {
-    visitor = null;
-    sessionStorage.removeItem('og-chat-visitor');
+  sessionStorage.removeItem('og-chat-visitor');
+  let visitor = null;
+  try {
+    const savedVisitor = JSON.parse(sessionStorage.getItem('og-chat-visitor-consented') || 'null');
+    if (savedVisitor?.typed && savedVisitor?.consented && savedVisitor?.contact) visitor = savedVisitor;
+  } catch {
+    sessionStorage.removeItem('og-chat-visitor-consented');
   }
+  let contactConsent = Boolean(visitor);
+  let contactConsentPending = false;
   let intakeStep = 0;
   let intakeName = '';
-  let quoteIntake = false;
   const chatPromptBar = chatWidget.querySelector('.chat-prompts');
   const validContact = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value) || value.replace(/\D/g, '').length >= 9;
+  const saveConsentVisitor = () => {
+    if (!visitor?.contact) return;
+    contactConsent = true;
+    visitor = { ...visitor, typed: true, consented: true };
+    sessionStorage.setItem('og-chat-visitor-consented', JSON.stringify(visitor));
+  };
+  const requestContactConsent = () => {
+    if (contactConsent && visitor?.contact) {
+      intakeName = visitor.name || '';
+      leadStep = 2;
+      addChatMessage('You have already chosen to share contact details for follow-up in this session. What would you like the team to help with?');
+      return;
+    }
+    contactConsentPending = true;
+    addChatMessage('Would you like the team to contact you? Sharing your name and email or phone is optional. Reply yes to share details, or no to keep chatting without them.');
+  };
 
   const visitorReady = (async () => {
     if (visitor || !hasStoredSession()) return;
@@ -544,8 +565,8 @@ document.addEventListener('DOMContentLoaded', () => {
       badge.hidden = count < 1;
     });
     chatLauncher.setAttribute('aria-label', count
-      ? `Open Onchari Group Assistant, ${count} unread messages`
-      : 'Open Onchari Group Assistant');
+      ? `Open M100, the Onchari Group chatbot, ${count} unread messages`
+      : 'Open M100, the Onchari Group chatbot');
   };
 
   const renderSupportMessages = (rows) => {
@@ -772,29 +793,27 @@ document.addEventListener('DOMContentLoaded', () => {
       const { supabase, supabaseConfigured } = await import('./supabase-client.js');
       if (!supabaseConfigured) return;
       const { data } = await supabase.auth.getSession();
-      await supabase.from('chat_logs').insert({
+      const loggedBody = contactConsent
+        ? body.slice(0, 2000)
+        : body.slice(0, 2000)
+          .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[contact details withheld]')
+          .replace(/[+]?\d[\d ()-]{7,}\d/g, '[contact details withheld]');
+      const { error } = await supabase.from('chat_logs').insert({
         session_id: chatSessionId,
-        user_id: data.session?.user?.id ?? null,
+        user_id: contactConsent ? data.session?.user?.id ?? null : null,
         sender,
-        body: body.slice(0, 2000),
+        body: loggedBody,
         page: window.location.pathname.slice(0, 200),
-        visitor_name: visitor?.name?.slice(0, 120) ?? null,
-        visitor_contact: visitor?.contact?.slice(0, 160) ?? null
+        visitor_name: contactConsent ? visitor?.name?.slice(0, 120) ?? null : null,
+        visitor_contact: contactConsent ? visitor?.contact?.slice(0, 160) ?? null : null
       });
-    } catch {
-      // Logging must never break the chat.
+      if (error) console.error('Could not save assistant chat message:', error.message);
+    } catch (error) {
+      console.error('Could not save assistant chat message:', error);
     }
   };
 
-  let nameNext = false;
-  let replyCount = 0;
-  const visitorFirstName = () => (visitor?.name && !visitor.name.includes('@') ? visitor.name.split(' ')[0] : '');
-
   const addChatMessage = (text, sender = 'assistant', log = true) => {
-    if (sender === 'assistant' && nameNext && visitorFirstName()) {
-      text = `${visitorFirstName()}, ${text.charAt(0).toLowerCase()}${text.slice(1)}`;
-    }
-    if (sender === 'assistant') nameNext = false;
     const message = document.createElement('p');
     message.className = `chat-message ${sender}`;
     message.textContent = text;
@@ -805,54 +824,84 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  const respondTo = (text) => {
+  const respondTo = async (text) => {
     const lower = text.toLowerCase();
+    if (contactConsentPending) {
+      if (/^(no|nope|not now|keep chatting|skip)( please)?[.! ]*$/.test(lower)) {
+        contactConsentPending = false;
+        intakeStep = 0;
+        leadStep = 0;
+        addChatMessage('No problem. You can keep chatting without sharing contact details. If you want follow-up later, just ask.');
+        return;
+      }
+      if (!/^(yes|yeah|yep|sure|okay|ok|go ahead)( please)?[.! ]*$/.test(lower)) {
+        addChatMessage('Please reply yes if you want the team to contact you, or no to continue without sharing contact details.');
+        return;
+      }
+      contactConsentPending = false;
+      if (visitor?.contact) {
+        saveConsentVisitor();
+        intakeName = visitor.name || '';
+        leadStep = 2;
+        addChatMessage('Thanks. What would you like the team to help you with? You can describe the project in your own words.');
+      } else {
+        contactConsent = true;
+        intakeStep = 1;
+        chatPromptBar.hidden = true;
+        addChatMessage('Thanks. What name should the team use when they follow up?');
+      }
+      return;
+    }
+    if (intakeStep > 0 && /^(no|nope|not now|stop|cancel|skip)( please)?[.! ]*$/.test(lower)) {
+      contactConsent = false;
+      intakeStep = 0;
+      intakeName = '';
+      visitor = null;
+      sessionStorage.removeItem('og-chat-visitor-consented');
+      chatPromptBar.hidden = false;
+      addChatMessage('No problem. I will not save contact details or ask for follow-up. You can continue chatting without them.');
+      return;
+    }
     if (intakeStep === 1) {
       if (!looksLikeName(text) || /^(hi|hello|hey|yo|sup|hola)\b/.test(lower)) {
-        addChatMessage('Before we start, please tell me your name so the team knows who they are talking to.');
+        addChatMessage('Please enter the name you want the team to use, or say no to stop sharing details.');
         return;
       }
       intakeName = cleanLeadName(text);
       intakeStep = 2;
-      addChatMessage(`Nice to meet you, ${intakeName}. What is the best email or phone number to reach you on?`);
+      addChatMessage(`Thanks, ${intakeName}. What email or phone number would you like the team to use?`);
       return;
     }
     if (intakeStep === 2) {
       const contact = text.trim();
       if (!validContact(contact)) {
-        addChatMessage('That does not look like an email or phone number. Please share a valid email or phone number so the team can reach you.');
+        addChatMessage('That does not look like an email or phone number. Please check it, or say no to stop sharing details.');
         return;
       }
-      visitor = { name: intakeName, contact, typed: true };
-      sessionStorage.setItem('og-chat-visitor', JSON.stringify(visitor));
+      visitor = { name: intakeName, contact, typed: true, consented: true };
+      contactConsent = true;
+      sessionStorage.setItem('og-chat-visitor-consented', JSON.stringify(visitor));
       intakeStep = 0;
       chatPromptBar.hidden = false;
-      if (quoteIntake) {
-        quoteIntake = false;
-        leadStep = 2;
-        addChatMessage(`Thanks, ${intakeName}. What would you like help with? A website, photos, video, property marketing or something else?`);
-      } else {
-        addChatMessage(`Thanks, ${intakeName}. I have saved your contact so Anthony and the team can follow up. What can I help you bring to life?`);
-      }
-      return;
-    }
-    if (leadStep === 1) {
-      if (!looksLikeName(text)) {
-        addChatMessage('No problem. I still need your name first, then I will help you shape the quote. What should I call you?');
-        return;
-      }
       leadStep = 2;
-      addChatMessage(`Thanks, ${cleanLeadName(text)}. What would you like help with? A website, photos, video, property marketing or something else?`);
+      addChatMessage(`Thanks, ${intakeName}. I’ll share this contact with the team for follow-up. What would you like help with?`);
       return;
     }
     if (leadStep === 2) {
-      leadStep = 3;
-      addChatMessage('That sounds like something I can help shape. What is the best email or phone number to reach you on?');
+      leadStep = 0;
+      if (/^(no|nope|stop|cancel|not now)( please)?[.! ]*$/.test(lower)) {
+        contactConsent = false;
+        visitor = null;
+        intakeName = '';
+        sessionStorage.removeItem('og-chat-visitor-consented');
+        addChatMessage('Understood. I will not send a new follow-up or attach more messages to those details. Information already shared remains in this chat record.');
+        return;
+      }
+      addChatMessage('Thanks. I’ve shared your project details for follow-up using the contact you chose to provide. You can also reach the team at oncharigroup@gmail.com or +254 750 600 715.');
       return;
     }
-    if (leadStep === 3) {
-      leadStep = 0;
-      addChatMessage(`Perfect, I have ${text.trim() || 'your contact'}. Anthony and the team can follow up with a clear next step. You can also reach them at oncharigroup@gmail.com or +254 750 600 715.`);
+    if (lower.includes('contact me') || lower.includes('call me') || lower.includes('reach out to me') || lower.includes('follow up with me')) {
+      requestContactConsent();
       return;
     }
     const faqReply = getAssistantReply(text);
@@ -891,8 +940,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     } else if (lower.includes('sell') || lower.includes('pitch') || lower.includes('convince') || lower.includes('why should i choose')) {
       addChatMessage('Here is the honest pitch: Onchari Group helps your business look credible, sound clear and get remembered. Website? Tunai. Photos? Clean. Video? Story iko sawa. You bring the ambition; I will help connect you with Anthony and the team.');
-      leadStep = 1;
-      addChatMessage('Want me to turn that into a project conversation? Start with your name and what you want to improve.');
+      requestContactConsent();
     } else if (lower.includes('joke') || lower.includes('funny') || lower.includes('sheng') || lower.includes('swahili')) {
       addChatMessage('Sawa basi: a brand without a clear online presence is like a matatu without a route number, everyone is asking, “inaenda wapi?” Let me help give your business a direction people can actually follow.');
     } else if (lower.includes('trend') || lower.includes('trending') || lower.includes('viral')) {
@@ -905,8 +953,8 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (lower.includes('latest') || lower.includes('real time') || lower.includes('live news') || lower.includes('weather')) {
       addChatMessage('I cannot verify live information from inside this website. I would rather say that clearly than guess. For an Onchari project, though, I can help you plan, compare options and prepare the right questions.');
     } else if (lower.includes('quote')) {
-      leadStep = 1;
-      addChatMessage('Absolutely. I can help get the conversation started. What is your name?');
+      addChatMessage('Absolutely. I can help get the conversation started.');
+      requestContactConsent();
     } else if ((lower.includes('website') || lower.includes('web design') || lower.includes('landing page')) && !lower.includes('find') && !lower.includes('where')) {
       lastTopic = 'website design';
       addChatMessage('For a website, I can help you think through the structure, visual direction, responsive build and the pages your customers need. A good starting point is your goal, audience and the action you want visitors to take.');
@@ -978,7 +1026,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (lower.includes('really') || lower.includes('are you sure') || lower.includes('seriously')) {
       addChatMessage('Really. No pressure and no mysterious agency vocabulary. Start with the messy version of the idea; I can help turn it into something clear.');
     } else if (lower.includes('who are you') || lower.includes('what can you do') || lower.includes('how can you help')) {
-      addChatMessage('I am the Onchari Group Assistant, created by Anthony Onchari. I am a digital guide for the website: I can explain the services, help shape a project brief, answer questions about Onchari Group and guide you toward a quote.');
+      addChatMessage('I am M100, the chatbot assistant for Onchari Group. I can answer questions about the company and its services, help shape a project brief, and guide you toward a quote.');
     } else if (lower.includes('thank') || lower.includes('thanks')) {
       addChatMessage('You are welcome. I am here whenever the idea is still half-formed and needs somewhere friendly to land.');
     } else if (lower.includes('how are you') || lower.includes('how is it going')) {
@@ -1008,7 +1056,34 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (lower.includes('hello') || lower.includes('hi') || lower.includes('hey')) {
       addChatMessage('Hey, welcome to Onchari Group. What are you working on?');
     } else {
-      addChatMessage('I can try. I may not know every fact in the universe, but I can help you think, write, plan, compare options or find a practical next step. What would you like to talk through?');
+      const query = getKnowledgeSearchQuery(text);
+      if (!supabaseConfigured || !query) {
+        addChatMessage('I do not have a verified answer to that in my FAQ or approved public notes yet. I would rather be clear than guess. You can ask about Onchari Group, or request optional team follow-up.');
+        return;
+      }
+      try {
+        const { data, error } = await supabase.rpc('search_assistant_knowledge', {
+          p_query: query,
+          p_include_internal: false
+        });
+        if (error) {
+          addChatMessage(`I could not search the approved public notes right now: ${error.message}`);
+          return;
+        }
+        const answer = buildKnowledgeAnswer(text, data || []);
+        if (answer) {
+          addChatMessage(answer);
+          return;
+        }
+        const { data: queued, error: gapError } = await supabase.rpc('submit_assistant_knowledge_gap', {
+          p_question: text
+        });
+        addChatMessage(gapError || !queued
+          ? 'I do not have a verified answer in the approved notes yet, and could not add this question to the learning queue. No contact details are needed to continue.'
+          : 'I do not have a verified answer in the approved notes yet. I added this question to the owner’s learning queue without visitor contact details. You can keep chatting, or ask for optional team follow-up.');
+      } catch (error) {
+        addChatMessage(`I could not search the approved public notes right now: ${error.message}`);
+      }
     }
   };
 
@@ -1021,8 +1096,10 @@ document.addEventListener('DOMContentLoaded', () => {
     chatMessages.scrollTop = chatMessages.scrollHeight;
     window.setTimeout(() => {
       typing.remove();
-      nameNext = replyCount++ % 3 === 0;
-      respondTo(text);
+      void respondTo(text).catch((error) => {
+        console.error('Assistant response failed:', error);
+        addChatMessage('I hit a problem while preparing that reply. Please try again; I will not guess at the answer.');
+      });
     }, Math.min(1200, Math.max(500, text.length * 8)));
   };
 
@@ -1047,14 +1124,8 @@ document.addEventListener('DOMContentLoaded', () => {
     (activeChatView === 'messages' ? supportMessageInput : chatInput).focus();
     updateChatViewport();
     if (includeWelcome && !chatMessages.children.length) {
-      await visitorReady;
-      if (visitor) {
-        queueStaticMessage(`Hi${visitor.name && !visitor.name.includes('@') ? ` ${visitor.name.split(' ')[0]}` : ''}, I am Onchari Group's automated FAQ assistant. What can I help you find out?`);
-      } else {
-        intakeStep = 1;
-        chatPromptBar.hidden = true;
-        queueStaticMessage("Hi, I'm Onchari Group's automated FAQ assistant. Before we start, what is your name?");
-      }
+      chatPromptBar.hidden = false;
+      queueStaticMessage("Hi, I'm M100, the chatbot assistant for Onchari Group. What would you like to know?");
     }
   };
   const closeChat = () => {
@@ -1072,16 +1143,8 @@ document.addEventListener('DOMContentLoaded', () => {
     chatPanel.classList.add('quote-mode');
     document.body.classList.add('quote-chat-open');
     openChat(false);
-    if (visitor) {
-      leadStep = 1;
-      addChatMessage('Absolutely, I can help you prepare a quote. What name should I use for you?');
-    } else {
-      leadStep = 0;
-      quoteIntake = true;
-      intakeStep = 1;
-      chatPromptBar.hidden = true;
-      addChatMessage('Absolutely, I can help you prepare a quote. First, what is your name?');
-    }
+    addChatMessage('Absolutely, I can help you prepare a quote.');
+    requestContactConsent();
   };
   chatLauncher.addEventListener('click', () => {
     if (unreadMessageCount) {

@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf';
 import { supabase, supabaseConfigured } from './supabase-client.js';
 import { getAssistantReply } from './lib/assistant.js';
 import { ASSISTANT_BENCHMARK, createEvaluationReport } from './lib/assistant-evaluation.js';
+import { buildKnowledgeAnswer, getKnowledgeSearchQuery } from './lib/assistant-knowledge.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   const setupNotice = document.getElementById('admin-setup-notice');
@@ -33,7 +34,22 @@ document.addEventListener('DOMContentLoaded', () => {
   const assistantEvaluationStatus = document.getElementById('assistant-evaluation-status');
   const assistantEvaluationResults = document.getElementById('assistant-evaluation-results');
   const runAssistantEvaluation = document.getElementById('run-assistant-evaluation');
+  const knowledgeStatus = document.getElementById('knowledge-status');
+  const knowledgeStats = document.getElementById('knowledge-stats');
+  const knowledgeNoteForm = document.getElementById('knowledge-note-form');
+  const knowledgeNoteId = document.getElementById('knowledge-note-id');
+  const knowledgeNoteTitle = document.getElementById('knowledge-note-title');
+  const knowledgeNoteVisibility = document.getElementById('knowledge-note-visibility');
+  const knowledgeNoteFile = document.getElementById('knowledge-note-file');
+  const knowledgeNoteContent = document.getElementById('knowledge-note-content');
+  const knowledgeNoteList = document.getElementById('knowledge-note-list');
+  const knowledgeGapList = document.getElementById('knowledge-gap-list');
+  const cancelKnowledgeEdit = document.getElementById('cancel-knowledge-edit');
+  const ownerAssistantForm = document.getElementById('owner-assistant-form');
+  const ownerAssistantQuestion = document.getElementById('owner-assistant-question');
+  const ownerAssistantTranscript = document.getElementById('owner-assistant-transcript');
   let session = null;
+  let isOwner = false;
   let activeBooking = null;
   let bookingRows = [];
   let messageChannel = null;
@@ -109,6 +125,162 @@ document.addEventListener('DOMContentLoaded', () => {
   const setAssistantEvaluationStatus = (message, isError = false) => {
     assistantEvaluationStatus.textContent = message;
     assistantEvaluationStatus.classList.toggle('is-error', isError);
+  };
+
+  const setKnowledgeStatus = (message, isError = false) => {
+    knowledgeStatus.textContent = message;
+    knowledgeStatus.classList.toggle('is-error', isError);
+  };
+
+  const resetKnowledgeNoteForm = () => {
+    knowledgeNoteForm.reset();
+    knowledgeNoteId.value = '';
+    knowledgeNoteFile.dataset.sourceName = '';
+    cancelKnowledgeEdit.hidden = true;
+  };
+
+  const renderKnowledgeStats = (notes, gaps) => {
+    knowledgeStats.replaceChildren();
+    const activeNotes = notes.filter((note) => note.is_active);
+    const stats = [
+      [activeNotes.length, 'Active notes'],
+      [activeNotes.filter((note) => note.visibility === 'public').length, 'Public notes'],
+      [gaps.filter((gap) => gap.status === 'open').length, 'Open visitor questions'],
+      [ASSISTANT_BENCHMARK.length, 'Scripted FAQ checks']
+    ];
+    stats.forEach(([value, label]) => {
+      const card = appendText(knowledgeStats, 'div', 'admin-stat', '');
+      appendText(card, 'strong', '', String(value));
+      appendText(card, 'span', '', label);
+    });
+  };
+
+  const renderKnowledgeNotes = (notes) => {
+    knowledgeNoteList.replaceChildren();
+    if (!notes.length) {
+      appendText(knowledgeNoteList, 'p', 'account-empty-note', 'No notes yet. Add one above to give the assistant more verified information.');
+      return;
+    }
+
+    notes.forEach((note) => {
+      const card = appendText(knowledgeNoteList, 'article', 'knowledge-note-card', '');
+      appendText(card, 'h3', '', note.title);
+      appendText(card, 'p', 'knowledge-note-meta', `${note.visibility} · ${note.is_active ? 'active' : 'archived'} · updated ${formatDate(note.updated_at)}`);
+      appendText(card, 'p', 'knowledge-note-preview', note.content.slice(0, 360));
+      const actions = appendText(card, 'div', 'admin-approval', '');
+      const edit = appendText(actions, 'button', 'button-ghost', 'Edit');
+      edit.type = 'button';
+      edit.addEventListener('click', () => {
+        knowledgeNoteId.value = note.id;
+        knowledgeNoteTitle.value = note.title;
+        knowledgeNoteVisibility.value = note.visibility;
+        knowledgeNoteContent.value = note.content;
+        knowledgeNoteFile.dataset.sourceName = note.source_name || '';
+        cancelKnowledgeEdit.hidden = false;
+        knowledgeNoteTitle.focus();
+        setKnowledgeStatus(`Editing “${note.title}”.`);
+      });
+
+      const archive = appendText(actions, 'button', 'button-ghost', note.is_active ? 'Archive' : 'Restore');
+      archive.type = 'button';
+      archive.addEventListener('click', async () => {
+        archive.disabled = true;
+        const { error } = await supabase.from('assistant_knowledge')
+          .update({ is_active: !note.is_active, updated_at: new Date().toISOString() })
+          .eq('id', note.id);
+        archive.disabled = false;
+        if (error) {
+          setKnowledgeStatus(`Could not update note: ${error.message}`, true);
+          return;
+        }
+        setKnowledgeStatus(note.is_active ? 'Note archived. It is no longer used in answers.' : 'Note restored.');
+        await loadOwnerKnowledge();
+      });
+    });
+  };
+
+  const renderKnowledgeGaps = (gaps) => {
+    knowledgeGapList.replaceChildren();
+    if (!gaps.length) {
+      appendText(knowledgeGapList, 'p', 'account-empty-note', 'No unanswered visitor topics have been recorded.');
+      return;
+    }
+
+    gaps.forEach((gap) => {
+      const card = appendText(knowledgeGapList, 'article', 'knowledge-note-card', '');
+      appendText(card, 'p', 'knowledge-note-preview', gap.question);
+      appendText(card, 'p', 'knowledge-note-meta', `${gap.status} · ${new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(gap.created_at))}`);
+      if (gap.status !== 'answered') {
+        const resolve = appendText(card, 'button', 'button-ghost', gap.status === 'open' ? 'Mark answered' : 'Reopen');
+        resolve.type = 'button';
+        resolve.addEventListener('click', async () => {
+          resolve.disabled = true;
+          const nextStatus = gap.status === 'open' ? 'answered' : 'open';
+          const { error } = await supabase.from('assistant_knowledge_gaps')
+            .update({ status: nextStatus, updated_at: new Date().toISOString() })
+            .eq('id', gap.id);
+          resolve.disabled = false;
+          if (error) {
+            setKnowledgeStatus(`Could not update visitor topic: ${error.message}`, true);
+            return;
+          }
+          setKnowledgeStatus(nextStatus === 'answered' ? 'Topic marked answered.' : 'Topic reopened.');
+          await loadOwnerKnowledge();
+        });
+      } else {
+        const reopen = appendText(card, 'button', 'button-ghost', 'Reopen');
+        reopen.type = 'button';
+        reopen.addEventListener('click', async () => {
+          reopen.disabled = true;
+          const { error } = await supabase.from('assistant_knowledge_gaps')
+            .update({ status: 'open', updated_at: new Date().toISOString() })
+            .eq('id', gap.id);
+          reopen.disabled = false;
+          if (error) {
+            setKnowledgeStatus(`Could not reopen visitor topic: ${error.message}`, true);
+            return;
+          }
+          setKnowledgeStatus('Topic reopened.');
+          await loadOwnerKnowledge();
+        });
+      }
+    });
+  };
+
+  const loadOwnerKnowledge = async () => {
+    if (!isOwner) return;
+    setKnowledgeStatus('Loading owner knowledge…');
+    const [notesResult, gapsResult] = await Promise.all([
+      supabase.from('assistant_knowledge')
+        .select('id, title, content, visibility, is_active, source_name, created_at, updated_at')
+        .order('updated_at', { ascending: false })
+        .limit(500),
+      supabase.from('assistant_knowledge_gaps')
+        .select('id, question, status, created_at, updated_at')
+        .order('created_at', { ascending: false })
+        .limit(200)
+    ]);
+    if (notesResult.error) {
+      setKnowledgeStatus(`Could not load notes: ${notesResult.error.message}`, true);
+      return;
+    }
+    if (gapsResult.error) {
+      setKnowledgeStatus(`Could not load visitor topics: ${gapsResult.error.message}`, true);
+      return;
+    }
+    const notes = notesResult.data || [];
+    const gaps = gapsResult.data || [];
+    renderKnowledgeStats(notes, gaps);
+    renderKnowledgeNotes(notes);
+    renderKnowledgeGaps(gaps);
+    setKnowledgeStatus('Knowledge notes and visitor questions are up to date.');
+  };
+
+  const appendOwnerAssistantMessage = (text, sender) => {
+    const message = appendText(ownerAssistantTranscript, 'article', `conversation-message ${sender}`, '');
+    appendText(message, 'span', 'conversation-sender', sender === 'from-customer' ? 'You' : 'M100');
+    appendText(message, 'p', '', text);
+    ownerAssistantTranscript.scrollTop = ownerAssistantTranscript.scrollHeight;
   };
 
   const renderAccessNotice = (title, message, action) => {
@@ -304,22 +476,24 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   };
   const consoleTabs = [...document.querySelectorAll('.console-tab')];
-  consoleTabs.forEach((tab, index) => {
+  consoleTabs.forEach((tab) => {
     tab.addEventListener('click', () => showPanel(tab.dataset.panel));
     tab.addEventListener('keydown', (event) => {
+      const visibleTabs = consoleTabs.filter((item) => !item.hidden);
+      const index = visibleTabs.indexOf(tab);
       const nextIndex = event.key === 'ArrowRight'
-        ? (index + 1) % consoleTabs.length
+        ? (index + 1) % visibleTabs.length
         : event.key === 'ArrowLeft'
-          ? (index - 1 + consoleTabs.length) % consoleTabs.length
+          ? (index - 1 + visibleTabs.length) % visibleTabs.length
           : event.key === 'Home'
             ? 0
             : event.key === 'End'
-              ? consoleTabs.length - 1
+              ? visibleTabs.length - 1
               : -1;
       if (nextIndex < 0) return;
       event.preventDefault();
-      consoleTabs[nextIndex].focus();
-      showPanel(consoleTabs[nextIndex].dataset.panel);
+      visibleTabs[nextIndex].focus();
+      showPanel(visibleTabs[nextIndex].dataset.panel);
     });
   });
 
@@ -599,6 +773,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const renderSession = async (currentSession) => {
     session = currentSession;
+    isOwner = false;
+    document.getElementById('tab-knowledge').hidden = true;
     if (!session?.user) {
       renderAccessNotice(
         'Staff sign-in required',
@@ -616,7 +792,7 @@ document.addEventListener('DOMContentLoaded', () => {
       workspace.hidden = true;
       return;
     }
-    if (profile?.role !== 'staff') {
+    if (!['staff', 'owner'].includes(profile?.role)) {
       renderAccessNotice(
         'Staff access only',
         'This workspace is restricted to Onchari Group staff accounts.'
@@ -625,6 +801,8 @@ document.addEventListener('DOMContentLoaded', () => {
       workspace.hidden = true;
       return;
     }
+    isOwner = profile.role === 'owner';
+    document.getElementById('tab-knowledge').hidden = !isOwner;
     accessNotice.hidden = true;
     workspace.hidden = false;
     await loadBookings();
@@ -632,6 +810,7 @@ document.addEventListener('DOMContentLoaded', () => {
     await loadContactInbox(activeContactUserId);
     await loadMembers();
     subscribeContactInbox();
+    if (isOwner) await loadOwnerKnowledge();
   };
 
   const createDocument = (type, amount, dueDate, paymentReference, paymentDate) => insertDocument({ type, amount, dueDate, paymentReference, paymentDate });
@@ -1183,6 +1362,117 @@ document.addEventListener('DOMContentLoaded', () => {
     await loadContactInbox(activeContactUserId);
   });
   document.getElementById('refresh-contact-inbox').addEventListener('click', () => loadContactInbox(activeContactUserId));
+  document.getElementById('refresh-knowledge').addEventListener('click', loadOwnerKnowledge);
+  cancelKnowledgeEdit.addEventListener('click', resetKnowledgeNoteForm);
+  knowledgeNoteFile.addEventListener('change', async () => {
+    const file = knowledgeNoteFile.files?.[0];
+    if (!file) return;
+    if (!/\.(txt|md)$/i.test(file.name) || file.size > 2 * 1024 * 1024) {
+      knowledgeNoteFile.value = '';
+      setKnowledgeStatus('Choose a .txt or .md file no larger than 2 MB.', true);
+      return;
+    }
+    try {
+      const content = await file.text();
+      if (content.trim().length > 30000) {
+        knowledgeNoteFile.value = '';
+        setKnowledgeStatus('This file is longer than 30,000 characters. Shorten it before saving.', true);
+        return;
+      }
+      knowledgeNoteContent.value = content;
+      knowledgeNoteFile.dataset.sourceName = file.name;
+      if (!knowledgeNoteTitle.value.trim()) {
+        knowledgeNoteTitle.value = file.name.replace(/\.(txt|md)$/i, '').replace(/[_-]+/g, ' ');
+      }
+      setKnowledgeStatus('File loaded. Review the text and choose Internal or Public before saving.');
+    } catch (error) {
+      knowledgeNoteFile.value = '';
+      setKnowledgeStatus(`Could not read file: ${error.message}`, true);
+    }
+  });
+  knowledgeNoteForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!isOwner || !session) {
+      setKnowledgeStatus('Owner sign-in is required to save notes.', true);
+      return;
+    }
+    const title = knowledgeNoteTitle.value.trim();
+    const content = knowledgeNoteContent.value.trim();
+    if (!title || !content) {
+      setKnowledgeStatus('Enter a title and note content before saving.', true);
+      return;
+    }
+    if (content.length > 30000) {
+      setKnowledgeStatus('Note content must be 30,000 characters or fewer.', true);
+      return;
+    }
+
+    const submit = knowledgeNoteForm.querySelector('button[type="submit"]');
+    const isEditing = Boolean(knowledgeNoteId.value);
+    const payload = {
+      title,
+      content,
+      visibility: knowledgeNoteVisibility.value,
+      source_name: knowledgeNoteFile.files?.[0]?.name || knowledgeNoteFile.dataset.sourceName || null,
+      updated_at: new Date().toISOString()
+    };
+    if (!isEditing) payload.created_by = session.user.id;
+    submit.disabled = true;
+    setKnowledgeStatus(isEditing ? 'Updating note…' : 'Saving note…');
+    const result = isEditing
+      ? await supabase.from('assistant_knowledge').update(payload).eq('id', knowledgeNoteId.value)
+      : await supabase.from('assistant_knowledge').insert(payload);
+    submit.disabled = false;
+    if (result.error) {
+      setKnowledgeStatus(`Could not save note: ${result.error.message}`, true);
+      return;
+    }
+    resetKnowledgeNoteForm();
+    setKnowledgeStatus(isEditing ? 'Note updated.' : 'Note saved.');
+    await loadOwnerKnowledge();
+  });
+  ownerAssistantForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const question = ownerAssistantQuestion.value.trim();
+    if (!isOwner || !question) return;
+    appendOwnerAssistantMessage(question, 'from-customer');
+    ownerAssistantQuestion.value = '';
+    const submit = ownerAssistantForm.querySelector('button[type="submit"]');
+    submit.disabled = true;
+
+    const faqAnswer = getAssistantReply(question);
+    if (faqAnswer) {
+      appendOwnerAssistantMessage(faqAnswer, 'from-staff');
+      submit.disabled = false;
+      return;
+    }
+    const query = getKnowledgeSearchQuery(question);
+    if (!query) {
+      appendOwnerAssistantMessage('I could not find a searchable topic in that message. Try a specific company or project question.', 'from-staff');
+      submit.disabled = false;
+      return;
+    }
+    try {
+      const { data, error } = await supabase.rpc('search_assistant_knowledge', {
+        p_query: query,
+        p_include_internal: true
+      });
+      if (error) {
+        appendOwnerAssistantMessage(`I could not search the notes: ${error.message}`, 'from-staff');
+      } else {
+        appendOwnerAssistantMessage(
+          buildKnowledgeAnswer(question, data || [])
+            || 'I do not have a verified answer in the FAQ or saved notes yet. Add a note or check the visitor question queue for related topics.',
+          'from-staff'
+        );
+      }
+    } catch (error) {
+      appendOwnerAssistantMessage(`I could not search the notes: ${error.message}`, 'from-staff');
+    } finally {
+      submit.disabled = false;
+      ownerAssistantQuestion.focus();
+    }
+  });
   runAssistantEvaluation.addEventListener('click', async () => {
     if (!session?.access_token) {
       setAssistantEvaluationStatus('Sign in with a staff account to run the assessment.', true);

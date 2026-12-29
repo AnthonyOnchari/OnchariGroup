@@ -3,18 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Staff Workspace | Onchari Group</title>
+    <title>Admin Workspace | Onchari Group</title>
     <meta name="description" content="Manage Onchari Group members, booking requests, customer messages, invoices and project deliverables." />
     <meta name="robots" content="noindex, nofollow" />
-    <link rel="stylesheet" href="styles.css?v=admin-assistant-quality-v1-members-v1" />
+    <link rel="stylesheet" href="styles.css?v=admin-knowledge-v7-20261229" />
     <link rel="icon" type="image/png" href="assets/logo/Onchari Group Logo white bg (1).png" />
   </head>
   <body data-page="admin">
     <header class="console-header">
       <div class="console-bar">
-        <a class="console-brand" href="admin.html" aria-label="Staff console">
+        <a class="console-brand" href="admin.html" aria-label="Admin console">
           <img class="brand-logo" src="assets/logo/logo-sil-160.png" alt="" />
-          <span>Staff console</span>
+          <span class="console-brand-copy"><strong>Onchari Group</strong></span>
         </a>
         <nav class="console-tabs" role="tablist" aria-label="Console sections">
           <button id="tab-overview" class="console-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-overview" tabindex="0" data-panel="overview">Overview</button>
@@ -22,6 +22,7 @@
           <button id="tab-bookings" class="console-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-bookings" tabindex="-1" data-panel="bookings">Bookings <span id="tab-bookings-count" class="console-count" hidden></span></button>
           <button id="tab-chats" class="console-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-chats" tabindex="-1" data-panel="chats">Assistant chats <span id="tab-chats-count" class="console-count" hidden></span></button>
           <button id="tab-assistant-quality" class="console-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-assistant-quality" tabindex="-1" data-panel="assistant-quality">Assistant quality</button>
+          <button id="tab-knowledge" class="console-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-knowledge" tabindex="-1" data-panel="knowledge" hidden>Knowledge desk</button>
           <button id="tab-contact" class="console-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-contact" tabindex="-1" data-panel="contact">Contact inbox <span id="tab-contact-count" class="console-count" hidden></span></button>
         </nav>
         <div class="console-links">
@@ -45,15 +46,14 @@
             <div id="panel-overview" class="console-panel" role="tabpanel" aria-labelledby="tab-overview">
               <header class="console-overview-heading">
                 <div>
-                  <span class="console-eyebrow">Staff workspace</span>
-                  <h1 class="console-title">Overview</h1>
-                  <p>Keep bookings, customer messages, and follow-ups moving.</p>
+                  <h1 class="console-title">Dashboard</h1>
+                  <p>Bookings, customer conversations, and project follow-ups.</p>
                 </div>
               </header>
               <div id="admin-stats" class="admin-stats"></div>
               <div class="overview-grid">
-                <section class="overview-card"><h2>Waiting for your approval</h2><div id="overview-pending"></div></section>
-                <section class="overview-card"><h2>Chats to follow up</h2><div id="overview-chats"></div></section>
+                <section class="overview-card"><h2>Bookings needing approval</h2><div id="overview-pending"></div></section>
+                <section class="overview-card"><h2>Conversations to follow up</h2><div id="overview-chats"></div></section>
               </div>
             </div>
 
@@ -230,6 +230,73 @@
                 <p id="assistant-evaluation-status" class="form-message" role="status" aria-live="polite">Run six local FAQ checks to see how well the assistant covers tested company questions.</p>
                 <div id="assistant-evaluation-results" aria-live="polite"></div>
                 <p class="assistant-quality-note">This is a deterministic FAQ assistant with no AI model or external API. The score reflects six scripted checks—not IQ or open-ended understanding. Add company answers in lib/assistant.js and matching checks in lib/assistant-evaluation.js.</p>
+              </section>
+            </div>
+
+            <div id="panel-knowledge" class="console-panel" role="tabpanel" aria-labelledby="tab-knowledge" hidden>
+              <section class="assistant-quality" aria-labelledby="knowledge-title">
+                <div class="admin-toolbar">
+                  <div>
+                    <span class="console-eyebrow">Owner only</span>
+                    <h1 id="knowledge-title" class="console-title">Knowledge desk</h1>
+                  </div>
+                  <button id="refresh-knowledge" class="button-ghost" type="button">Refresh knowledge</button>
+                </div>
+                <p class="assistant-quality-note">Add notes the assistant can search. Internal notes stay private; only notes you mark Public can answer visitors. This improves searchable coverage—it does not train a model or measure IQ.</p>
+                <p id="knowledge-status" class="form-message" role="status" aria-live="polite"></p>
+                <div id="knowledge-stats" class="admin-stats"></div>
+                <div class="admin-grid knowledge-grid">
+                  <section class="overview-card" aria-labelledby="knowledge-note-form-title">
+                    <h2 id="knowledge-note-form-title">Add or update a note</h2>
+                    <form id="knowledge-note-form" class="admin-action-form">
+                      <input id="knowledge-note-id" type="hidden" />
+                      <div class="field">
+                        <label for="knowledge-note-title">Title</label>
+                        <input id="knowledge-note-title" type="text" maxlength="160" required />
+                      </div>
+                      <div class="field">
+                        <label for="knowledge-note-visibility">Who can use this note?</label>
+                        <select id="knowledge-note-visibility">
+                          <option value="internal">Internal · owner only</option>
+                          <option value="public">Public · website assistant</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label for="knowledge-note-file">Load a text or Markdown file (optional)</label>
+                        <input id="knowledge-note-file" type="file" accept=".txt,.md,text/plain,text/markdown" />
+                      </div>
+                      <div class="field">
+                        <label for="knowledge-note-content">Note content</label>
+                        <textarea id="knowledge-note-content" maxlength="30000" rows="10" required placeholder="Write or review the note text here. Only approved public notes are used on the website."></textarea>
+                      </div>
+                      <div class="admin-approval">
+                        <button class="button" type="submit">Save note</button>
+                        <button id="cancel-knowledge-edit" class="button-ghost" type="button" hidden>Cancel edit</button>
+                      </div>
+                    </form>
+                  </section>
+                  <section class="overview-card" aria-labelledby="owner-assistant-title">
+                    <h2 id="owner-assistant-title">Talk with M100</h2>
+                    <p class="assistant-quality-note">This private conversation searches FAQs and both internal and public notes. Answers show the source note; anything unsupported is called out rather than guessed.</p>
+                    <div id="owner-assistant-transcript" class="conversation-messages" aria-live="polite"></div>
+                    <form id="owner-assistant-form" class="conversation-form">
+                      <label class="visually-hidden" for="owner-assistant-question">Ask M100 about Onchari Group notes</label>
+                      <textarea id="owner-assistant-question" maxlength="500" rows="2" placeholder="Ask M100 about the notes" required></textarea>
+                      <button class="button" type="submit">Send</button>
+                    </form>
+                  </section>
+                </div>
+                <div class="admin-grid knowledge-grid">
+                  <section class="overview-card" aria-labelledby="knowledge-notes-title">
+                    <h2 id="knowledge-notes-title">Saved notes</h2>
+                    <div id="knowledge-note-list"></div>
+                  </section>
+                  <section class="overview-card" aria-labelledby="knowledge-gaps-title">
+                    <h2 id="knowledge-gaps-title">Topics visitors asked about</h2>
+                    <p class="assistant-quality-note">Unanswered questions are stored without a visitor account or contact details. Mark a topic answered after adding a note, or dismiss it from the learning queue.</p>
+                    <div id="knowledge-gap-list"></div>
+                  </section>
+                </div>
               </section>
             </div>
           </section>
