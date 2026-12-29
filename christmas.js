@@ -55,6 +55,7 @@ let posterUrl = '';
 let downloadReturnPending = params.get('download') === '1';
 let previewUrls = [];
 let newYearBackgroundDataUrlPromise;
+let createProgressScrollY = 0;
 
 const setStatus = (element, message, isError = false) => {
   element.textContent = message;
@@ -71,8 +72,30 @@ const describePosterProgress = (progress) => {
   return 'Preparing your poster…';
 };
 
+const lockCreateProgressScroll = () => {
+  if (document.documentElement.classList.contains('christmas-create-progress-open')) return;
+  createProgressScrollY = window.scrollY;
+  document.documentElement.classList.add('christmas-create-progress-open');
+  document.body.classList.add('christmas-create-progress-open');
+  document.body.style.top = `-${createProgressScrollY}px`;
+};
+
+const unlockCreateProgressScroll = () => {
+  if (!document.documentElement.classList.contains('christmas-create-progress-open')) return;
+  document.documentElement.classList.remove('christmas-create-progress-open');
+  document.body.classList.remove('christmas-create-progress-open');
+  document.body.style.top = '';
+  const previousScrollBehavior = document.documentElement.style.scrollBehavior;
+  document.documentElement.style.scrollBehavior = 'auto';
+  window.scrollTo(0, createProgressScrollY);
+  document.documentElement.style.scrollBehavior = previousScrollBehavior;
+};
+
 const updateCreateProgress = ({ step, title, detail, current, total }) => {
-  if (!createProgress.open) createProgress.showModal();
+  if (!createProgress.open) {
+    lockCreateProgressScroll();
+    createProgress.showModal();
+  }
   setStatus(createStatus, '');
   createProgressTitle.textContent = title;
   createProgressDetail.textContent = detail;
@@ -95,6 +118,7 @@ const updateCreateProgress = ({ step, title, detail, current, total }) => {
 
 const hideCreateProgress = () => {
   if (createProgress.open) createProgress.close();
+  unlockCreateProgressScroll();
   createProgressMeter.classList.remove('is-indeterminate');
   createProgressFill.style.width = '0';
 };
@@ -110,6 +134,7 @@ const updateCreatePosterProgress = (progress) => {
 };
 
 createProgress.addEventListener('cancel', (event) => event.preventDefault());
+createProgress.addEventListener('close', unlockCreateProgressScroll);
 
 const readBlobAsDataUrl = (blob) => new Promise((resolve, reject) => {
   const reader = new FileReader();
@@ -565,7 +590,12 @@ createForm.addEventListener('submit', async (event) => {
         cacheControl: '3600',
         upsert: false
       }).then(({ error: uploadError }) => {
-        if (uploadError) throw new Error(`Could not save your poster: ${uploadError.message}`);
+        if (uploadError) {
+          if (/bucket not found/i.test(uploadError.message || '')) {
+            throw new Error('Poster storage is not set up yet. Apply the New Year poster Supabase migration and try again.');
+          }
+          throw new Error(`Could not save your poster: ${uploadError.message}`);
+        }
         uploadedPosterPaths.push(posterPath);
         savedAssetCount += 1;
         updateCreateProgress({
