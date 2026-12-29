@@ -24,8 +24,6 @@ create policy "Owners upload New Year posters"
     bucket_id = 'christmas-posters'
     and (storage.foldername(name))[1] = (select auth.uid())::text
     and name ~* '^[0-9a-f-]{36}/[0-9a-f-]{36}/poster\.png$'
-    and metadata->>'mimetype' = 'image/png'
-    and (metadata->>'size')::bigint <= 12582912
   );
 
 drop policy if exists "Anyone read New Year posters" on storage.objects;
