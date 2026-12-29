@@ -20,6 +20,7 @@ const senderInput = document.getElementById('christmas-sender-name');
 const messageInput = document.getElementById('christmas-message');
 const photoInput = document.getElementById('christmas-photos');
 const photoPreviews = document.getElementById('christmas-photo-previews');
+const photoSelectionStatus = document.getElementById('christmas-photo-status');
 const createButton = document.getElementById('christmas-create-button');
 const createStatus = document.getElementById('christmas-create-status');
 const giftState = document.getElementById('christmas-gift-state');
@@ -102,16 +103,19 @@ photoInput.addEventListener('change', () => {
   const files = Array.from(photoInput.files || []);
   if (files.length > maxPhotoCount) {
     photoInput.value = '';
-    setStatus(createStatus, 'Choose no more than three photos.', true);
+    setStatus(photoSelectionStatus, '');
+    setStatus(createStatus, 'Choose up to three photos.', true);
     return;
   }
   const invalidFile = files.find((file) => file.size < 1 || file.size > maxOriginalPhotoSize);
   if (invalidFile) {
     photoInput.value = '';
+    setStatus(photoSelectionStatus, '');
     setStatus(createStatus, 'Choose a supported photo up to 15 MB.', true);
     return;
   }
   setStatus(createStatus, '');
+  setStatus(photoSelectionStatus, files.length ? `${files.length} of ${maxPhotoCount} selected.` : '');
   files.forEach((file, index) => {
     const url = URL.createObjectURL(file);
     previewUrls.push(url);

@@ -7559,11 +7559,27 @@ body[data-page="admin"] .assistant-quality-note {
   margin: 0;
 }
 
+.christmas-name-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.christmas-name-field {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+}
+
 .christmas-create-panel label {
   margin-top: 5px;
   color: #375341;
   font-size: 0.88rem;
   font-weight: 700;
+}
+
+.christmas-name-field label {
+  margin-top: 0;
 }
 
 .christmas-create-panel input,
@@ -7578,7 +7594,7 @@ body[data-page="admin"] .assistant-quality-note {
   font: inherit;
 }
 
-.christmas-create-panel .christmas-recipient-input {
+.christmas-create-panel .christmas-name-input {
   border: 0;
   border-bottom: 2px solid #c9a45c;
   border-radius: 0;
@@ -7593,8 +7609,27 @@ body[data-page="admin"] .assistant-quality-note {
 }
 
 .christmas-create-panel input[type="file"] {
-  padding: 8px;
+  min-height: 54px;
+  padding: 7px;
+  border: 1px dashed #c9a45c;
+  background: #fffdf8;
   font-size: 0.84rem;
+}
+
+.christmas-create-panel input[type="file"]::file-selector-button {
+  margin-right: 12px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #173d34;
+  color: #fff8e9;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.christmas-create-panel input[type="file"]::file-selector-button:hover {
+  background: #245748;
 }
 
 .christmas-create-panel input:focus-visible,
@@ -7604,10 +7639,21 @@ body[data-page="admin"] .assistant-quality-note {
 }
 
 .christmas-photo-help {
-  margin: -7px 0 0;
+  margin: -7px 0 -7px;
   color: #6d5957;
   font-size: 0.82rem;
   line-height: 1.5;
+}
+
+.christmas-photo-status {
+  min-height: 0;
+  color: #375341;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.christmas-photo-status:empty {
+  display: none;
 }
 
 .christmas-photo-previews {
