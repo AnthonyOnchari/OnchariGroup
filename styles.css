@@ -1751,6 +1751,8 @@ body.chat-open .chat-backdrop { opacity: 1; pointer-events: auto; }
 .chat-panel.is-open { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
 .chat-panel.quote-mode { width: min(460px, calc(100vw - 32px)); height: min(650px, calc(100vh - 80px)); }
 .chat-header { display: flex; align-items: center; justify-content: space-between; padding: 17px 18px; background: var(--accent); color: #fff; }
+.chat-header-identity { display: flex; min-width: 0; align-items: center; gap: 10px; }
+.chat-header-avatar { display: block; width: 42px; height: 42px; flex: none; border: 2px solid rgba(255,255,255,0.82); border-radius: 50%; background: #fff; object-fit: cover; }
 .chat-header strong, .chat-header span { display: block; }
 .chat-header strong { font-size: 0.95rem; }
 .chat-header span { margin-top: 4px; color: rgba(255,255,255,0.72); font-size: 0.68rem; }

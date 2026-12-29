@@ -66,3 +66,9 @@ test('identifies the chatbot as M100 when asked who or what it is', () => {
   assert.match(answer, /M100/);
   assert.match(answer, /chatbot assistant for Onchari Group/);
 });
+
+test('answers simple identity and greeting questions without note search', () => {
+  assert.equal(getAssistantReply('What is your name?'), "My name is M100. I'm the chatbot assistant for Onchari Group.");
+  assert.match(getAssistantReply('Just saying hi'), /Hi back!/);
+  assert.match(getAssistantReply('Hi'), /What can I help you with today/);
+});

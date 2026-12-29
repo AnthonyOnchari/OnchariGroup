@@ -398,7 +398,7 @@ document.addEventListener('DOMContentLoaded', () => {
     </button>
     <button class="chat-backdrop" type="button" aria-label="Close quote chat"></button>
     <section class="chat-panel" aria-label="M100, the Onchari Group chatbot" aria-hidden="true">
-      <header class="chat-header"><div><strong>M100</strong><span><i></i> Chatbot assistant for Onchari Group</span></div><button class="chat-close" type="button" aria-label="Close chat">&times;</button></header>
+      <header class="chat-header"><div class="chat-header-identity"><img class="chat-header-avatar" src="${chatAssistantAvatarUrl}" alt="" aria-hidden="true" width="42" height="42" /><div><strong>M100</strong><span><i></i> Chatbot assistant for Onchari Group</span></div></div><button class="chat-close" type="button" aria-label="Close chat">&times;</button></header>
       <nav class="chat-view-tabs" aria-label="Assistant views">
         <button class="chat-view-tab is-active" type="button" data-chat-view="assistant">Assistant</button>
         <button class="chat-view-tab" type="button" data-chat-view="messages">Messages <span class="chat-view-unread" hidden></span></button>
@@ -1035,8 +1035,6 @@ document.addEventListener('DOMContentLoaded', () => {
       addChatMessage('It makes sense to feel unsure before starting something important. We can take it slowly, look at the options and choose the smallest sensible next move.');
     } else if (lower.includes('angry') || lower.includes('annoyed') || lower.includes('terrible')) {
       addChatMessage('I hear the frustration. You can say what went wrong plainly; I will not judge you, and I will help look for a practical way forward.');
-    } else if (lower.includes('hello') || lower.includes('hi') || lower.includes('hey')) {
-      addChatMessage('Hey, welcome to Onchari Group. What are you working on?');
     } else {
       const query = getKnowledgeSearchQuery(text);
       if (!supabaseConfigured || !query) {
@@ -1049,7 +1047,8 @@ document.addEventListener('DOMContentLoaded', () => {
           p_include_internal: false
         });
         if (error) {
-          addChatMessage(`I could not search the approved public notes right now: ${error.message}`);
+          console.error('Could not search approved assistant knowledge.', error);
+          addChatMessage('I cannot check my approved notes right now. I can still answer basic questions about Onchari Group, its services, pricing, and how to get in touch.');
           return;
         }
         const answer = buildKnowledgeAnswer(text, data || []);
@@ -1064,7 +1063,8 @@ document.addEventListener('DOMContentLoaded', () => {
           ? 'I do not have a verified answer in the approved notes yet, and could not add this question to the learning queue. No contact details are needed to continue.'
           : 'I do not have a verified answer in the approved notes yet. I added this question to the owner’s learning queue without visitor contact details. You can keep chatting, or ask for optional team follow-up.');
       } catch (error) {
-        addChatMessage(`I could not search the approved public notes right now: ${error.message}`);
+        console.error('Could not search approved assistant knowledge.', error);
+        addChatMessage('I cannot check my approved notes right now. I can still answer basic questions about Onchari Group, its services, pricing, and how to get in touch.');
       }
     }
   };
