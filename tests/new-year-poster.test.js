@@ -39,6 +39,8 @@ test('creates readable New Year photo posters with safely escaped details', () =
   assert.doesNotMatch(midnight, /photo-collage-backdrop/);
   assert.match(midnight, /data:image\/png;base64,christmas-background/);
   assert.match(midnight, /font-face/);
+  assert.match(midnight, /width="64" height="64"/);
+  assert.match(midnight, /Sponsored by Onchari Group Cooperations/);
   assert.doesNotMatch(midnight, /rx="16" fill=/);
   assert.doesNotMatch(midnight, /Christmas|Merry/);
   assert.match(ivory, /Happy New Year/);
@@ -87,6 +89,7 @@ test('makes one portrait photo a wider, closer focal image', () => {
   assert.ok(Number(frame[3]) >= 490);
   assert.ok(Number(frame[3]) / Number(frame[4]) >= 0.85);
   assert.match(poster, /preserveAspectRatio="xMidYMid slice"/);
+  assert.match(poster, /Sponsored by Onchari Group Cooperations/);
 });
 
 test('creates a New Year fallback poster for older gifts without photos', () => {
