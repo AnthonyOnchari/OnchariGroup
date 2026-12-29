@@ -6,7 +6,7 @@
     <meta name="description" content="Create a personalized New Year memory poster with your photos and send a New Year surprise to someone you love." />
     <meta name="robots" content="noindex, nofollow" />
     <title>Happy New Year | Onchari Group</title>
-    <link rel="stylesheet" href="styles.css?v=christmas-gifts-v6-20261229" />
+    <link rel="stylesheet" href="styles.css?v=christmas-gifts-v9-20261229" />
     <link rel="icon" type="image/png" href="assets/logo/Onchari Group Logo white bg (1).png" />
   </head>
   <body data-page="christmas">
@@ -34,21 +34,6 @@
     </header>
 
     <main class="christmas-page">
-      <section id="christmas-page-intro" class="christmas-page-intro" hidden>
-        <div class="christmas-intro-copy">
-          <span class="christmas-page-kicker">A New Year surprise from Onchari Group</span>
-          <h1 id="christmas-page-title">Start the year with a memory they’ll keep.</h1>
-          <p id="christmas-page-description">Add your favourite family photos, write a personal wish and send a New Year poster they can open on our site.</p>
-        </div>
-        <div class="christmas-hero-art" aria-hidden="true">
-          <span class="christmas-hero-art-top">ONCHARI GROUP · NEW YEAR</span>
-          <strong>Happy<br />New Year</strong>
-          <span class="christmas-hero-art-divider"></span>
-          <span class="christmas-hero-art-note">for someone special</span>
-          <span class="christmas-hero-art-bottom">A NEW YEAR TO REMEMBER</span>
-        </div>
-      </section>
-
       <section id="christmas-signin-panel" class="christmas-create-panel" hidden aria-labelledby="christmas-signin-title">
         <h2 id="christmas-signin-title">Make a New Year card for your family.</h2>
         <p>Sign in to make a card and save it to your account.</p>
@@ -71,24 +56,24 @@
         <label for="christmas-message">Add a few words for them</label>
         <textarea id="christmas-message" name="message" rows="3" maxlength="160" required>Wishing you a year filled with warmth, laughter and beautiful family memories.</textarea>
         <label for="christmas-photos">Add photos</label>
-        <input id="christmas-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required aria-describedby="christmas-photo-help christmas-photo-status" />
-        <p id="christmas-photo-help" class="christmas-photo-help">Up to 3 photos.</p>
+        <input id="christmas-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" required aria-describedby="christmas-photo-help christmas-photo-status" />
+        <p id="christmas-photo-help" class="christmas-photo-help">Choose one family photo.</p>
         <p id="christmas-photo-status" class="christmas-photo-status" role="status" aria-live="polite"></p>
         <div id="christmas-photo-previews" class="christmas-photo-previews" aria-live="polite"></div>
         <button id="christmas-create-button" class="button" type="submit">Create my New Year poster</button>
-        <div id="christmas-create-progress" class="christmas-create-progress" role="status" aria-live="polite" aria-atomic="true" hidden>
-          <div class="christmas-create-progress-art" aria-hidden="true"><span>✦</span></div>
-          <div class="christmas-create-progress-copy">
-            <p id="christmas-create-progress-title" class="christmas-create-progress-title">Preparing your photos</p>
-            <p id="christmas-create-progress-detail" class="christmas-create-progress-detail"></p>
-            <div id="christmas-create-progress-meter" class="christmas-create-progress-meter" role="progressbar" aria-label="Memory card creation progress" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0">
-              <span id="christmas-create-progress-fill"></span>
-            </div>
-            <p id="christmas-create-progress-step" class="christmas-create-progress-step">Step 1 of 4</p>
-          </div>
-        </div>
         <p id="christmas-create-status" class="form-message" role="status" aria-live="polite"></p>
       </form>
+
+      <dialog id="christmas-create-progress" class="christmas-create-progress" aria-labelledby="christmas-create-progress-title" aria-describedby="christmas-create-progress-detail">
+        <div class="christmas-create-progress-copy" role="status" aria-live="polite" aria-atomic="true">
+          <p id="christmas-create-progress-title" class="christmas-create-progress-title">Preparing your photo</p>
+          <p id="christmas-create-progress-detail" class="christmas-create-progress-detail"></p>
+          <div id="christmas-create-progress-meter" class="christmas-create-progress-meter" role="progressbar" aria-label="Memory card creation progress" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0">
+            <span id="christmas-create-progress-fill"></span>
+          </div>
+          <p id="christmas-create-progress-step" class="christmas-create-progress-step">Step 1 of 4</p>
+        </div>
+      </dialog>
 
       <section id="christmas-gift-state" class="christmas-gift-state" hidden aria-live="polite">
         <p id="christmas-gift-status" class="form-message" role="status" aria-live="polite"></p>
@@ -102,13 +87,14 @@
         </div>
         <img id="christmas-poster-image" class="christmas-poster-image" alt="Personalized New Year greeting poster" />
         <div class="christmas-poster-actions">
-          <button id="christmas-download-button" class="button" type="button">Download poster</button>
-          <a id="christmas-whatsapp-link" class="button-ghost" href="#" target="_blank" rel="noopener noreferrer">Share the surprise on WhatsApp</a>
-          <p id="christmas-download-status" class="form-message" role="status" aria-live="polite"></p>
-          <div class="christmas-create-invitation">
-            <p>Would you like to create one for your own family memories?</p>
-            <button id="christmas-create-another" class="button-ghost" type="button">Yes, create one</button>
+          <div class="christmas-poster-action-row">
+            <button id="christmas-download-button" class="button" type="button">Download poster</button>
+            <a id="christmas-whatsapp-link" class="button-ghost christmas-whatsapp-button" href="#" target="_blank" rel="noopener noreferrer">Share the surprise on WhatsApp</a>
+            <button id="christmas-create-another" class="button-ghost" type="button">Create another</button>
           </div>
+          <p id="christmas-download-status" class="form-message" role="status" aria-live="polite"></p>
+          <p class="christmas-create-invitation">Make another card for your family memories.</p>
+          <p class="christmas-sponsored-by">Sponsored by <a href="index.html">Onchari Group</a></p>
         </div>
       </section>
     </main>

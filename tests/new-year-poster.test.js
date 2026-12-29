@@ -28,7 +28,8 @@ test('creates readable New Year photo posters with safely escaped details', () =
   assert.match(midnight, /Happy New Year/);
   assert.match(midnight, />2027</);
   assert.match(midnight, /A &lt;Friend&gt;/);
-  assert.match(midnight, /With love, A &amp; B/);
+  assert.match(midnight, />From A &amp; B</);
+  assert.doesNotMatch(midnight, /Onchari Group presents/);
   assert.match(midnight, /data:image\/jpeg;base64,family-photo/);
   assert.match(midnight, /data:image\/jpeg;base64,second-photo/);
   assert.match(midnight, /class="photo-collage-layer"/);
