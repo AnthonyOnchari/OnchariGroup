@@ -15,8 +15,8 @@ test('creates polished New Year photo posters in both palettes with safely escap
     senderName: 'A & B',
     message: 'Wishing you warmth, laughter and a bright New Year.',
     year: 2027,
-    photos: ['data:image/jpeg;base64,family-photo'],
-    photoDimensions: [{ width: 900, height: 1200 }],
+    photos: ['data:image/jpeg;base64,family-photo', 'data:image/jpeg;base64,second-photo'],
+    photoDimensions: [{ width: 900, height: 1200 }, { width: 1200, height: 900 }],
     template: 'evergreen',
     logoDataUrl: 'data:image/png;base64,logo',
     backgroundImageDataUrl: 'data:image/png;base64,christmas-background'
@@ -29,8 +29,12 @@ test('creates polished New Year photo posters in both palettes with safely escap
   assert.match(midnight, /A &lt;Friend&gt;/);
   assert.match(midnight, /WITH LOVE, A &amp; B/);
   assert.match(midnight, /data:image\/jpeg;base64,family-photo/);
+  assert.match(midnight, /data:image\/jpeg;base64,second-photo/);
+  assert.match(midnight, /class="photo-collage-backdrop"/);
+  assert.match(midnight, /class="photo-collage-layer"/);
   assert.match(midnight, /data:image\/png;base64,christmas-background/);
-  assert.match(midnight, /photo-clip-0/);
+  assert.match(midnight, /photo-mask-1/);
+  assert.doesNotMatch(midnight, /rx="16" fill=/);
   assert.doesNotMatch(midnight, /Christmas|Merry/);
   assert.notEqual(midnight, ivory);
 });
@@ -47,6 +51,20 @@ test('creates a New Year fallback poster for older gifts without photos', () => 
   assert.match(poster, />2027</);
   assert.match(poster, /data:image\/png;base64,christmas-background/);
   assert.doesNotMatch(poster, /Christmas|Merry/);
+});
+
+test('layers all six uploaded photos into the borderless collage', () => {
+  const photos = Array.from({ length: 6 }, (_, index) => `data:image/jpeg;base64,photo-${index}`);
+  const poster = createNewYearMemoryPosterSvg({
+    recipientName: 'Sam',
+    senderName: 'Family',
+    message: 'A new year together.',
+    photos,
+    photoDimensions: photos.map(() => ({ width: 900, height: 1200 })),
+    template: 'evergreen'
+  });
+  assert.match(poster, /data:image\/jpeg;base64,photo-5/);
+  assert.equal((poster.match(/class="photo-collage-layer"/g) || []).length, 5);
 });
 
 test('rejects invalid poster details, layouts, and photo counts', () => {
