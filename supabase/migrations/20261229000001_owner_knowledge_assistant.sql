@@ -80,6 +80,9 @@ where lower(coalesce(u.email, '')) in ('info.onchari@gmail.com', 'oncharigroup@g
 on conflict (id) do update set role = 'owner';
 
 drop policy if exists "Staff manage bookings" on public.bookings;
+drop policy if exists "Staff update bookings" on public.bookings;
+drop policy if exists "Staff insert bookings" on public.bookings;
+drop policy if exists "Staff delete bookings" on public.bookings;
 create policy "Staff update bookings" on public.bookings for update to authenticated
   using (public.is_staff()) with check (public.is_staff());
 create policy "Staff insert bookings" on public.bookings for insert to authenticated
@@ -88,6 +91,9 @@ create policy "Staff delete bookings" on public.bookings for delete to authentic
   using (public.is_staff() and not public.is_owner());
 
 drop policy if exists "Staff manage documents" on public.documents;
+drop policy if exists "Staff insert documents" on public.documents;
+drop policy if exists "Staff update documents" on public.documents;
+drop policy if exists "Staff delete documents" on public.documents;
 create policy "Staff insert documents" on public.documents for insert to authenticated
   with check (public.is_staff());
 create policy "Staff update documents" on public.documents for update to authenticated
@@ -96,6 +102,9 @@ create policy "Staff delete documents" on public.documents for delete to authent
   using (public.is_staff() and not public.is_owner());
 
 drop policy if exists "Staff manage deliverables" on public.deliverables;
+drop policy if exists "Staff insert deliverables" on public.deliverables;
+drop policy if exists "Staff update deliverables" on public.deliverables;
+drop policy if exists "Staff delete deliverables" on public.deliverables;
 create policy "Staff insert deliverables" on public.deliverables for insert to authenticated
   with check (public.is_staff());
 create policy "Staff update deliverables" on public.deliverables for update to authenticated
@@ -104,6 +113,9 @@ create policy "Staff delete deliverables" on public.deliverables for delete to a
   using (public.is_staff() and not public.is_owner());
 
 drop policy if exists "Staff manage private documents" on storage.objects;
+drop policy if exists "Staff insert private documents" on storage.objects;
+drop policy if exists "Staff update private documents" on storage.objects;
+drop policy if exists "Staff delete private documents" on storage.objects;
 create policy "Staff insert private documents" on storage.objects for insert to authenticated
   with check (bucket_id = 'customer-documents' and public.is_staff());
 create policy "Staff update private documents" on storage.objects for update to authenticated
@@ -113,6 +125,9 @@ create policy "Staff delete private documents" on storage.objects for delete to 
   using (bucket_id = 'customer-documents' and public.is_staff() and not public.is_owner());
 
 drop policy if exists "Staff manage private deliverables" on storage.objects;
+drop policy if exists "Staff insert private deliverables" on storage.objects;
+drop policy if exists "Staff update private deliverables" on storage.objects;
+drop policy if exists "Staff delete private deliverables" on storage.objects;
 create policy "Staff insert private deliverables" on storage.objects for insert to authenticated
   with check (bucket_id = 'customer-deliverables' and public.is_staff());
 create policy "Staff update private deliverables" on storage.objects for update to authenticated
@@ -122,6 +137,10 @@ create policy "Staff delete private deliverables" on storage.objects for delete 
   using (bucket_id = 'customer-deliverables' and public.is_staff() and not public.is_owner());
 
 drop policy if exists "Owners manage saved items" on public.saved_items;
+drop policy if exists "Customers manage own saved items" on public.saved_items;
+drop policy if exists "Customers create own saved items" on public.saved_items;
+drop policy if exists "Customers update own saved items" on public.saved_items;
+drop policy if exists "Customers delete own saved items" on public.saved_items;
 create policy "Customers manage own saved items" on public.saved_items for select to authenticated
   using (owner_id = (select auth.uid()));
 create policy "Customers create own saved items" on public.saved_items for insert to authenticated
@@ -136,6 +155,10 @@ create policy "Staff delete chat logs" on public.chat_logs for delete to authent
   using (public.is_staff() and not public.is_owner());
 
 drop policy if exists "Staff manage chat followups" on public.chat_followups;
+drop policy if exists "Staff read chat followups" on public.chat_followups;
+drop policy if exists "Staff insert chat followups" on public.chat_followups;
+drop policy if exists "Staff update chat followups" on public.chat_followups;
+drop policy if exists "Staff delete chat followups" on public.chat_followups;
 create policy "Staff read chat followups" on public.chat_followups for select to authenticated
   using (public.is_staff());
 create policy "Staff insert chat followups" on public.chat_followups for insert to authenticated
