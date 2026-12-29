@@ -166,6 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const card = appendText(knowledgeNoteList, 'article', 'knowledge-note-card', '');
       appendText(card, 'h3', '', note.title);
       appendText(card, 'p', 'knowledge-note-meta', `${note.visibility} · ${note.is_active ? 'active' : 'archived'} · updated ${formatDate(note.updated_at)}`);
+      if (note.source_name) appendText(card, 'p', 'knowledge-note-meta', `Text imported from ${note.source_name}`);
       appendText(card, 'p', 'knowledge-note-preview', note.content.slice(0, 360));
       const actions = appendText(card, 'div', 'admin-approval', '');
       const edit = appendText(actions, 'button', 'button-ghost', 'Edit');
@@ -262,11 +263,11 @@ document.addEventListener('DOMContentLoaded', () => {
     ]);
     if (notesResult.error) {
       setKnowledgeStatus(`Could not load notes: ${notesResult.error.message}`, true);
-      return;
+      return false;
     }
     if (gapsResult.error) {
       setKnowledgeStatus(`Could not load visitor topics: ${gapsResult.error.message}`, true);
-      return;
+      return false;
     }
     const notes = notesResult.data || [];
     const gaps = gapsResult.data || [];
@@ -274,6 +275,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderKnowledgeNotes(notes);
     renderKnowledgeGaps(gaps);
     setKnowledgeStatus('Knowledge notes and visitor questions are up to date.');
+    return true;
   };
 
   const appendOwnerAssistantMessage = (text, sender) => {
@@ -1391,7 +1393,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!knowledgeNoteTitle.value.trim()) {
         knowledgeNoteTitle.value = file.name.replace(/\.(txt|md)$/i, '').replace(/[_-]+/g, ' ');
       }
-      setKnowledgeStatus('File loaded. Review the text and choose Internal or Public before saving.');
+      setKnowledgeStatus('Text loaded into this draft only; it is not saved yet. Review it, choose who can use it, then click Save note.');
     } catch (error) {
       knowledgeNoteFile.value = '';
       setKnowledgeStatus(`Could not read file: ${error.message}`, true);
@@ -1416,10 +1418,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const submit = knowledgeNoteForm.querySelector('button[type="submit"]');
     const isEditing = Boolean(knowledgeNoteId.value);
+    const visibility = knowledgeNoteVisibility.value;
     const payload = {
       title,
       content,
-      visibility: knowledgeNoteVisibility.value,
+      visibility,
       source_name: knowledgeNoteFile.files?.[0]?.name || knowledgeNoteFile.dataset.sourceName || null,
       updated_at: new Date().toISOString()
     };
@@ -1435,8 +1438,10 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     resetKnowledgeNoteForm();
-    setKnowledgeStatus(isEditing ? 'Note updated.' : 'Note saved.');
-    await loadOwnerKnowledge();
+    if (!await loadOwnerKnowledge()) return;
+    setKnowledgeStatus(visibility === 'public'
+      ? `Saved “${title}” as Public. If it is active, M100 can retrieve it for visitor answers. This is search, not model training.`
+      : `Saved “${title}” as Internal. It is private and will not be used in visitor answers.`);
   });
   ownerAssistantForm.addEventListener('submit', async (event) => {
     event.preventDefault();

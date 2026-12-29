@@ -17,6 +17,16 @@ test('answers with the matching passage and its note title', () => {
   assert.doesNotMatch(answer, /Website design gives businesses/);
 });
 
+test('public answers do not expose internal note sources', () => {
+  const answer = buildKnowledgeAnswer('property photos', [{
+    title: 'Property marketing',
+    content: 'Listing photos and clear presentation help buyers understand a property.'
+  }], false);
+
+  assert.match(answer, /Listing photos and clear presentation/);
+  assert.doesNotMatch(answer, /approved note|Property marketing/);
+});
+
 test('does not invent an answer when retrieval found no notes', () => {
   assert.equal(buildKnowledgeAnswer('unlisted topic', []), null);
   assert.equal(buildKnowledgeAnswer('and the', [{ title: 'Private', content: 'Any content.' }]), null);

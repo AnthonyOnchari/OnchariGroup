@@ -1001,7 +1001,7 @@ document.addEventListener('DOMContentLoaded', () => {
       addChatMessage('Onchari Group offers website design, photography, videography, property marketing, app development, and poster, logo and graphic design. Tell me what you are trying to achieve and I will help narrow it down.');
     } else if (lower.includes('service') || lower.includes('help') || lower.includes('do you')) {
       addChatMessage('I can guide you through website design, photography, videography, property marketing, app development, and poster, logo and graphic design. What are you hoping to improve?');
-    } else if (lower.includes('work') || lower.includes('portfolio') || lower.includes('example')) {
+    } else if (/\b(?:work|portfolio|example)\b/.test(lower)) {
       addChatMessage('You can explore our work from the Work page. If you share what you like, we can suggest an approach for your own project.');
     } else if (lower.includes("don't know") || lower.includes('dont know') || lower.includes('not sure') || lower.includes('no idea') || lower === 'idk') {
       addChatMessage('That is completely fine. You do not need to arrive with a perfect brief. You can tell me what feels stuck, and I will help you untangle it one small step at a time. Is it your website, visuals, content, or the direction of the business?');
@@ -1038,7 +1038,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       const query = getKnowledgeSearchQuery(text);
       if (!supabaseConfigured || !query) {
-        addChatMessage('I do not have a verified answer to that in my FAQ or approved public notes yet. I would rather be clear than guess. You can ask about Onchari Group, or request optional team follow-up.');
+        addChatMessage("I'm not sure about that one yet. Tell me a little more about what you mean, and I'll do my best.");
         return;
       }
       try {
@@ -1048,23 +1048,22 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         if (error) {
           console.error('Could not search approved assistant knowledge.', error);
-          addChatMessage('I cannot check my approved notes right now. I can still answer basic questions about Onchari Group, its services, pricing, and how to get in touch.');
+          addChatMessage("I'm having trouble with that question right now. Could you try again in a moment?");
           return;
         }
-        const answer = buildKnowledgeAnswer(text, data || []);
+        const answer = buildKnowledgeAnswer(text, data || [], false);
         if (answer) {
           addChatMessage(answer);
           return;
         }
-        const { data: queued, error: gapError } = await supabase.rpc('submit_assistant_knowledge_gap', {
+        const { error: gapError } = await supabase.rpc('submit_assistant_knowledge_gap', {
           p_question: text
         });
-        addChatMessage(gapError || !queued
-          ? 'I do not have a verified answer in the approved notes yet, and could not add this question to the learning queue. No contact details are needed to continue.'
-          : 'I do not have a verified answer in the approved notes yet. I added this question to the owner’s learning queue without visitor contact details. You can keep chatting, or ask for optional team follow-up.');
+        if (gapError) console.error('Could not record an unanswered assistant topic.', gapError);
+        addChatMessage("I don't know that one yet. Could you tell me a little more?");
       } catch (error) {
         console.error('Could not search approved assistant knowledge.', error);
-        addChatMessage('I cannot check my approved notes right now. I can still answer basic questions about Onchari Group, its services, pricing, and how to get in touch.');
+        addChatMessage("I'm having trouble with that question right now. Could you try asking another way?");
       }
     }
   };

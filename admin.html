@@ -246,12 +246,12 @@
                   </div>
                   <button id="refresh-knowledge" class="button-ghost" type="button">Refresh knowledge</button>
                 </div>
-                <p class="assistant-quality-note">Add notes the assistant can search. Internal notes stay private; only notes you mark Public can answer visitors. This improves searchable coverage—it does not train a model or measure IQ.</p>
+                <p class="assistant-quality-note">Text from .txt and .md files is loaded into this form; the original file is not uploaded. Click Save note to store its text in Supabase. Active Public notes can be retrieved for visitor answers. This does not train a model or change its IQ.</p>
                 <p id="knowledge-status" class="form-message" role="status" aria-live="polite"></p>
                 <div id="knowledge-stats" class="admin-stats"></div>
                 <div class="admin-grid knowledge-grid">
                   <section class="overview-card" aria-labelledby="knowledge-note-form-title">
-                    <h2 id="knowledge-note-form-title">Add or update a note</h2>
+                    <h2 id="knowledge-note-form-title">Add or update searchable knowledge</h2>
                     <form id="knowledge-note-form" class="admin-action-form">
                       <input id="knowledge-note-id" type="hidden" />
                       <div class="field">
@@ -297,7 +297,7 @@
                   </section>
                   <section class="overview-card" aria-labelledby="knowledge-gaps-title">
                     <h2 id="knowledge-gaps-title">Topics visitors asked about</h2>
-                    <p class="assistant-quality-note">Unanswered questions are stored without a visitor account or contact details. Mark a topic answered after adding a note, or dismiss it from the learning queue.</p>
+                    <p class="assistant-quality-note">Unanswered questions are stored without visitor contact details for you to review. Adding a note does not automatically train M100; mark a topic answered after saving relevant knowledge, or dismiss it.</p>
                     <div id="knowledge-gap-list"></div>
                   </section>
                 </div>

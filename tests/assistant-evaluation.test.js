@@ -71,4 +71,6 @@ test('answers simple identity and greeting questions without note search', () =>
   assert.equal(getAssistantReply('What is your name?'), "My name is M100. I'm the chatbot assistant for Onchari Group.");
   assert.match(getAssistantReply('Just saying hi'), /Hi back!/);
   assert.match(getAssistantReply('Hi'), /What can I help you with today/);
+  assert.match(getAssistantReply('Was just walking by'), /thanks for stopping by/);
+  assert.match(getAssistantReply('What if I want to ask something different from work?'), /don't have to talk about work/);
 });
