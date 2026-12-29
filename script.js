@@ -2,7 +2,12 @@ import chatLogoUrl from "./assets/logo/logo-white-160.png";
 import { supabase, supabaseConfigured } from './supabase-client.js';
 import { getAssistantReply } from './lib/assistant.js';
 import { getChristmasReturnPath } from './lib/christmas-poster.js';
-import { getNewYearGreetingContent, isNewYearGreetingActive, isChristmasHatActive } from './lib/seasonal.js';
+import {
+  getNewYearGreetingContent,
+  isNewYearGreetingActive,
+  isNewYearGeneratorButtonActive,
+  isChristmasHatActive
+} from './lib/seasonal.js';
 
 const assetUrls = import.meta.glob("./assets/*.{jpg,svg,webp}", { eager: true, query: "?url", import: "default" });
 const assetUrl = (name) => assetUrls[`./assets/${name}`] || `assets/${name}`;
@@ -184,6 +189,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const page = body.dataset.page;
 
   if (isChristmasHatActive()) body.classList.add('christmas-logo-hat');
+  const newYearGeneratorButton = document.querySelector('[data-new-year-generator]');
+  if (newYearGeneratorButton && isNewYearGeneratorButtonActive()) {
+    newYearGeneratorButton.hidden = false;
+  }
   const pageReady = page === 'home' ? revealHomeAfterImagesLoad() : Promise.resolve();
   pageReady.then(showNewYearGreeting);
 

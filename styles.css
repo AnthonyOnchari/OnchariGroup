@@ -2907,6 +2907,9 @@ body[data-page="about"] .site-header {
 .hero-cover .button-ghost { font-size: 0.86rem; }
 .hero-cover .button { background: #fff; color: #173b30; }
 .hero-cover .button:hover { background: #eaf3e7; }
+.hero-cover .hero-new-year-button { background: #d7ed9f; color: #173b30; }
+.hero-cover .hero-new-year-button:hover { background: #c7e680; }
+.hero-cover .hero-new-year-button[hidden] { display: none; }
 .hero-cover .button-ghost {
   border-color: rgba(255, 255, 255, 0.65);
   background: rgba(255, 255, 255, 0.08);
@@ -3066,7 +3069,7 @@ body[data-page="about"] .site-header {
 @media (max-width: 420px) {
   .hero-cover { min-height: 610px; }
   .hero-cover h1 { font-size: 2.2rem; }
-  .hero-cover .hero-actions { align-items: center; flex-direction: row; flex-wrap: nowrap; gap: 8px; }
+  .hero-cover .hero-actions { align-items: center; flex-direction: row; flex-wrap: wrap; gap: 8px; }
   .hero-cover-footer { padding-top: 18px; }
 }
 
