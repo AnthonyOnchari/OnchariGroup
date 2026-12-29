@@ -9,7 +9,7 @@ test('chooses the next New Year in December and the current year in January', ()
   assert.throws(() => getNewYearGreetingYear(new Date('invalid')), RangeError);
 });
 
-test('creates polished New Year photo posters in both palettes with safely escaped details', () => {
+test('creates readable New Year photo posters with safely escaped details', () => {
   const posterOptions = {
     recipientName: 'A <Friend>',
     senderName: 'A & B',
@@ -27,19 +27,20 @@ test('creates polished New Year photo posters in both palettes with safely escap
   assert.match(midnight, /Happy New Year/);
   assert.match(midnight, />2027</);
   assert.match(midnight, /A &lt;Friend&gt;/);
-  assert.match(midnight, /WITH LOVE, A &amp; B/);
+  assert.match(midnight, /With love, A &amp; B/);
   assert.match(midnight, /data:image\/jpeg;base64,family-photo/);
   assert.match(midnight, /data:image\/jpeg;base64,second-photo/);
   assert.match(midnight, /class="photo-collage-layer"/);
-  assert.match(midnight, /fill="#173b30"/);
-  assert.match(midnight, /fill="#214b3b"[^>]*>MOMENTS WORTH KEEPING/);
-  assert.match(midnight, /fill="#214b3b"[^>]*>WITH LOVE, A &amp; B/);
+  assert.match(midnight, /fill="#143d2e" font-size="78"/);
+  assert.match(midnight, /fill="#8c1f28"/);
+  assert.match(midnight, /preserveAspectRatio="xMidYMin slice"/);
   assert.doesNotMatch(midnight, /photo-collage-backdrop/);
   assert.match(midnight, /data:image\/png;base64,christmas-background/);
-  assert.match(midnight, /photo-mask-1/);
+  assert.match(midnight, /photo-clip-1/);
   assert.doesNotMatch(midnight, /rx="16" fill=/);
   assert.doesNotMatch(midnight, /Christmas|Merry/);
-  assert.notEqual(midnight, ivory);
+  assert.match(ivory, /Happy New Year/);
+  assert.match(ivory, /fill="#143d2e" font-size="78"/);
 });
 
 test('creates a New Year fallback poster for older gifts without photos', () => {
@@ -68,6 +69,32 @@ test('renders all six uploads in the layered borderless collage', () => {
   });
   assert.match(poster, /data:image\/jpeg;base64,photo-5/);
   assert.equal((poster.match(/class="photo-collage-layer"/g) || []).length, 6);
+});
+
+test('keeps four uploaded photos in separate non-overlapping frames', () => {
+  const poster = createNewYearMemoryPosterSvg({
+    recipientName: 'Sam',
+    senderName: 'Family',
+    message: 'A new year together.',
+    photos: Array.from({ length: 4 }, (_, index) => `data:image/jpeg;base64,photo-${index}`),
+    template: 'evergreen'
+  });
+  const frames = [...poster.matchAll(/<g class="photo-collage-layer">\s*<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)]
+    .map(([, x, y, width, height]) => ({
+      left: Number(x),
+      top: Number(y),
+      right: Number(x) + Number(width),
+      bottom: Number(y) + Number(height)
+    }));
+
+  assert.equal(frames.length, 4);
+  for (let first = 0; first < frames.length; first += 1) {
+    for (let second = first + 1; second < frames.length; second += 1) {
+      const a = frames[first];
+      const b = frames[second];
+      assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
+    }
+  }
 });
 
 test('rejects invalid poster details, layouts, and photo counts', () => {
