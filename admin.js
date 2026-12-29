@@ -36,6 +36,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const runAssistantEvaluation = document.getElementById('run-assistant-evaluation');
   const knowledgeStatus = document.getElementById('knowledge-status');
   const knowledgeStats = document.getElementById('knowledge-stats');
+  const knowledgeProgress = document.getElementById('knowledge-learning-progress');
+  const knowledgeProgressFill = document.getElementById('knowledge-progress-fill');
+  const knowledgeProgressLabel = document.getElementById('knowledge-progress-label');
+  const knowledgeProgressDetail = document.getElementById('knowledge-progress-detail');
+  const knowledgeProgressSteps = [...document.querySelectorAll('[data-knowledge-step]')];
   const knowledgeNoteForm = document.getElementById('knowledge-note-form');
   const knowledgeNoteId = document.getElementById('knowledge-note-id');
   const knowledgeNoteTitle = document.getElementById('knowledge-note-title');
@@ -132,6 +137,21 @@ document.addEventListener('DOMContentLoaded', () => {
     knowledgeStatus.classList.toggle('is-error', isError);
   };
 
+  const setKnowledgeProgress = (step, label, detail) => {
+    knowledgeProgress.setAttribute('aria-valuenow', String(step));
+    knowledgeProgress.setAttribute('aria-valuetext', label);
+    knowledgeProgressFill.style.width = `${step / 4 * 100}%`;
+    knowledgeProgressLabel.textContent = label;
+    knowledgeProgressDetail.textContent = detail;
+    knowledgeProgressSteps.forEach((item) => {
+      const itemStep = Number(item.dataset.knowledgeStep);
+      item.classList.toggle('is-complete', itemStep < step);
+      item.classList.toggle('is-current', itemStep === step);
+      if (itemStep === step) item.setAttribute('aria-current', 'step');
+      else item.removeAttribute('aria-current');
+    });
+  };
+
   const resetKnowledgeNoteForm = () => {
     knowledgeNoteForm.reset();
     knowledgeNoteId.value = '';
@@ -142,9 +162,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const renderKnowledgeStats = (notes, gaps) => {
     knowledgeStats.replaceChildren();
     const activeNotes = notes.filter((note) => note.is_active);
+    const publicNotes = activeNotes.filter((note) => note.visibility === 'public').length;
+    const internalNotes = activeNotes.length - publicNotes;
     const stats = [
-      [activeNotes.length, 'Active notes'],
-      [activeNotes.filter((note) => note.visibility === 'public').length, 'Public notes'],
+      [activeNotes.length, 'Active knowledge items'],
+      [publicNotes, 'Public items'],
       [gaps.filter((gap) => gap.status === 'open').length, 'Open visitor questions'],
       [ASSISTANT_BENCHMARK.length, 'Scripted FAQ checks']
     ];
@@ -153,6 +175,19 @@ document.addEventListener('DOMContentLoaded', () => {
       appendText(card, 'strong', '', String(value));
       appendText(card, 'span', '', label);
     });
+    if (activeNotes.length) {
+      setKnowledgeProgress(
+        4,
+        'Saved knowledge is searchable',
+        `${publicNotes} active public and ${internalNotes} active internal ${activeNotes.length === 1 ? 'item is' : 'items are'} stored. M100 retrieves matching content; its model and IQ do not change.`
+      );
+    } else {
+      setKnowledgeProgress(
+        0,
+        'No active notes yet',
+        'Built-in FAQ answers are still available. Save an active note to add searchable company knowledge.'
+      );
+    }
   };
 
   const renderKnowledgeNotes = (notes) => {
@@ -178,6 +213,7 @@ document.addEventListener('DOMContentLoaded', () => {
         knowledgeNoteContent.value = note.content;
         knowledgeNoteFile.dataset.sourceName = note.source_name || '';
         cancelKnowledgeEdit.hidden = false;
+        setKnowledgeProgress(1, 'Edit draft', 'Your saved note is unchanged until you save these edits.');
         knowledgeNoteTitle.focus();
         setKnowledgeStatus(`Editing “${note.title}”.`);
       });
@@ -1372,19 +1408,25 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('refresh-contact-inbox').addEventListener('click', () => loadContactInbox(activeContactUserId));
   document.getElementById('refresh-knowledge').addEventListener('click', loadOwnerKnowledge);
-  cancelKnowledgeEdit.addEventListener('click', resetKnowledgeNoteForm);
+  cancelKnowledgeEdit.addEventListener('click', async () => {
+    resetKnowledgeNoteForm();
+    await loadOwnerKnowledge();
+  });
   knowledgeNoteFile.addEventListener('change', async () => {
     const file = knowledgeNoteFile.files?.[0];
     if (!file) return;
     if (!/\.(txt|md)$/i.test(file.name) || file.size > 2 * 1024 * 1024) {
       knowledgeNoteFile.value = '';
+      setKnowledgeProgress(0, 'File not accepted', 'Choose a .txt or .md file no larger than 2 MB.');
       setKnowledgeStatus('Choose a .txt or .md file no larger than 2 MB.', true);
       return;
     }
     try {
+      setKnowledgeProgress(0, 'Reading selected file', 'The file text is being loaded into this draft; it is not saved yet.');
       const content = await file.text();
       if (content.trim().length > 30000) {
         knowledgeNoteFile.value = '';
+        setKnowledgeProgress(0, 'File not loaded', 'Shorten the file to 30,000 characters or fewer, then select it again.');
         setKnowledgeStatus('This file is longer than 30,000 characters. Shorten it before saving.', true);
         return;
       }
@@ -1393,10 +1435,19 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!knowledgeNoteTitle.value.trim()) {
         knowledgeNoteTitle.value = file.name.replace(/\.(txt|md)$/i, '').replace(/[_-]+/g, ' ');
       }
+      setKnowledgeProgress(1, 'Draft ready', 'Text is in this form only. Choose who can use it, then press Save note to store it.');
       setKnowledgeStatus('Text loaded into this draft only; it is not saved yet. Review it, choose who can use it, then click Save note.');
     } catch (error) {
       knowledgeNoteFile.value = '';
+      setKnowledgeProgress(0, 'File could not be loaded', 'The note was not saved. Try another .txt or .md file.');
       setKnowledgeStatus(`Could not read file: ${error.message}`, true);
+    }
+  });
+  knowledgeNoteContent.addEventListener('input', () => {
+    if (knowledgeNoteContent.value.trim()) {
+      setKnowledgeProgress(1, 'Draft ready', 'Text is in this form only. Choose who can use it, then press Save note to store it.');
+    } else {
+      setKnowledgeProgress(0, 'Waiting for a note', 'Load a .txt or .md file, or write a note. It is only stored after you press Save note.');
     }
   });
   knowledgeNoteForm.addEventListener('submit', async (event) => {
@@ -1428,17 +1479,23 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     if (!isEditing) payload.created_by = session.user.id;
     submit.disabled = true;
+    setKnowledgeProgress(2, 'Saving to Supabase', 'M100 cannot use this note until the save succeeds.');
     setKnowledgeStatus(isEditing ? 'Updating note…' : 'Saving note…');
     const result = isEditing
       ? await supabase.from('assistant_knowledge').update(payload).eq('id', knowledgeNoteId.value)
       : await supabase.from('assistant_knowledge').insert(payload);
     submit.disabled = false;
     if (result.error) {
+      setKnowledgeProgress(1, 'Draft not saved', 'The text is still in the form. Fix the issue and save again.');
       setKnowledgeStatus(`Could not save note: ${result.error.message}`, true);
       return;
     }
     resetKnowledgeNoteForm();
-    if (!await loadOwnerKnowledge()) return;
+    setKnowledgeProgress(3, 'Saved; confirming retrieval', 'The note is stored. Checking that the knowledge library is up to date.');
+    if (!await loadOwnerKnowledge()) {
+      setKnowledgeProgress(3, 'Saved; refresh needs attention', 'The note was saved, but the library could not be refreshed. Use Refresh knowledge to confirm it is searchable.');
+      return;
+    }
     setKnowledgeStatus(visibility === 'public'
       ? `Saved “${title}” as Public. If it is active, M100 can retrieve it for visitor answers. This is search, not model training.`
       : `Saved “${title}” as Internal. It is private and will not be used in visitor answers.`);

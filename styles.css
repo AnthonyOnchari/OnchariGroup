@@ -6987,6 +6987,75 @@ body[data-page="admin"] .knowledge-grid > .overview-card {
   min-width: 0;
 }
 
+body[data-page="admin"] .knowledge-learning-tracker {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid #dce8df;
+  border-radius: 10px;
+  background: #fff;
+}
+
+body[data-page="admin"] .knowledge-learning-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+body[data-page="admin"] .knowledge-learning-heading h2 {
+  margin: 4px 0 0;
+  color: #1d3026;
+  font-size: 1rem;
+}
+
+body[data-page="admin"] .knowledge-progress-label {
+  color: #286a51;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+body[data-page="admin"] .knowledge-progress-meter {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e8eee8;
+}
+
+body[data-page="admin"] .knowledge-progress-meter > span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: #25805e;
+  transition: width 240ms ease;
+}
+
+body[data-page="admin"] .knowledge-progress-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+  padding: 0;
+  color: #75847a;
+  font-size: 0.72rem;
+  list-style: none;
+}
+
+body[data-page="admin"] .knowledge-progress-steps li.is-complete,
+body[data-page="admin"] .knowledge-progress-steps li.is-current {
+  color: #286a51;
+  font-weight: 700;
+}
+
+body[data-page="admin"] .knowledge-progress-detail {
+  margin: 0;
+  color: #66756a;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
 body[data-page="admin"] #knowledge-status:not(:empty) {
   width: fit-content;
   max-width: 100%;
@@ -7203,6 +7272,19 @@ body[data-page="admin"] #owner-assistant-transcript {
 
   body[data-page="admin"] .console-overview-heading {
     margin-bottom: 19px;
+  }
+
+  body[data-page="admin"] .knowledge-learning-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  body[data-page="admin"] .knowledge-progress-label {
+    text-align: left;
+  }
+
+  body[data-page="admin"] .knowledge-progress-steps {
+    font-size: 0.68rem;
   }
 
   body[data-page="admin"] .admin-stats {
