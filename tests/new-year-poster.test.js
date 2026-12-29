@@ -31,16 +31,16 @@ test('creates readable New Year photo posters with safely escaped details', () =
   assert.match(midnight, /data:image\/jpeg;base64,family-photo/);
   assert.match(midnight, /data:image\/jpeg;base64,second-photo/);
   assert.match(midnight, /class="photo-collage-layer"/);
-  assert.match(midnight, /fill="#143d2e" font-size="78"/);
+  assert.match(midnight, /fill="#143d2e" font-size="112"/);
   assert.match(midnight, /fill="#8c1f28"/);
-  assert.match(midnight, /preserveAspectRatio="xMidYMin slice"/);
+  assert.match(midnight, /preserveAspectRatio="xMidYMid meet"/);
   assert.doesNotMatch(midnight, /photo-collage-backdrop/);
   assert.match(midnight, /data:image\/png;base64,christmas-background/);
-  assert.match(midnight, /photo-clip-1/);
+  assert.match(midnight, /font-face/);
   assert.doesNotMatch(midnight, /rx="16" fill=/);
   assert.doesNotMatch(midnight, /Christmas|Merry/);
   assert.match(ivory, /Happy New Year/);
-  assert.match(ivory, /fill="#143d2e" font-size="78"/);
+  assert.match(ivory, /fill="#143d2e" font-size="112"/);
 });
 
 test('creates a New Year fallback poster for older gifts without photos', () => {

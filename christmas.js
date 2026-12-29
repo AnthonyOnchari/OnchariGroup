@@ -6,7 +6,8 @@ import {
   normalizeChristmasMessage,
   normalizeChristmasRecipient
 } from './lib/christmas-poster.js';
-import { createNewYearMemoryPosterSvg, createNewYearPosterSvg } from './lib/new-year-poster.js';
+import { createNewYearPosterSvg } from './lib/new-year-poster.js';
+import { createNewYearMemoryPosterSvg } from './lib/new-year-cutout.js';
 import { sanitizeRasterImage } from './lib/image-upload.js';
 import { supabase, supabaseConfigured } from './supabase-client.js';
 
@@ -74,13 +75,6 @@ const readBlobAsDataUrl = (blob) => new Promise((resolve, reject) => {
   reader.onload = () => resolve(String(reader.result));
   reader.onerror = () => reject(reader.error || new Error('Could not read the selected photo.'));
   reader.readAsDataURL(blob);
-});
-
-const readPhotoDimensions = (dataUrl) => new Promise((resolve, reject) => {
-  const image = new Image();
-  image.onload = () => resolve({ width: image.naturalWidth, height: image.naturalHeight });
-  image.onerror = () => reject(new Error('A family photo could not be measured for the poster.'));
-  image.src = dataUrl;
 });
 
 const loadNewYearBackground = () => {
@@ -160,18 +154,14 @@ const renderGift = async (gift) => {
   const message = gift.message === 'Wishing you a warm Christmas filled with beautiful family memories.'
     ? 'Wishing you a year filled with warmth, laughter and beautiful family memories.'
     : gift.message;
-  const photoDimensions = gift.photo_data_urls?.length
-    ? await Promise.all(gift.photo_data_urls.map(readPhotoDimensions))
-    : [];
   const backgroundImageDataUrl = await loadNewYearBackground();
   const svg = gift.photo_data_urls?.length
-    ? createNewYearMemoryPosterSvg({
+    ? await createNewYearMemoryPosterSvg({
       recipientName: gift.recipient_name,
       senderName: gift.sender_name,
       message,
       year,
       photos: gift.photo_data_urls,
-      photoDimensions,
       template: gift.template_id,
       logoDataUrl: christmasLogoDataUrl,
       backgroundImageDataUrl
