@@ -7673,6 +7673,120 @@ body[data-page="admin"] .assistant-quality-note {
   background: linear-gradient(135deg, #ffe9bb, #e1b86d);
 }
 
+.christmas-create-progress {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  margin-top: 6px;
+  padding: 14px;
+  border: 1px solid rgba(201, 164, 92, 0.42);
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fff9ec, #f6edd8);
+}
+
+.christmas-create-progress[hidden] {
+  display: none;
+}
+
+.christmas-create-progress-art {
+  position: relative;
+  display: grid;
+  width: 50px;
+  height: 64px;
+  place-items: center;
+  border: 2px solid #bd9449;
+  border-radius: 8px 8px 12px 8px;
+  background: linear-gradient(145deg, #ffedc5, #e9c675);
+  box-shadow: 0 8px 16px rgba(121, 81, 30, 0.18);
+  transform-origin: left center;
+  animation: christmas-card-assembling 1.8s ease-in-out infinite;
+}
+
+.christmas-create-progress-art::before {
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgba(122, 83, 34, 0.3);
+  border-radius: 4px;
+  content: "";
+}
+
+.christmas-create-progress-art span {
+  color: #8b692e;
+  font-size: 1.25rem;
+  animation: christmas-card-sparkle 1.8s ease-in-out infinite;
+}
+
+.christmas-create-progress-copy {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.christmas-create-progress-title,
+.christmas-create-progress-detail,
+.christmas-create-progress-step {
+  margin: 0;
+}
+
+.christmas-create-progress-title {
+  color: #244b3c;
+  font-size: 0.94rem;
+  font-weight: 800;
+}
+
+.christmas-create-progress-detail,
+.christmas-create-progress-step {
+  color: #66585a;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.christmas-create-progress-meter {
+  position: relative;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(55, 83, 65, 0.16);
+}
+
+.christmas-create-progress-meter > span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #245748, #c9a45c);
+  transition: width 220ms ease;
+}
+
+.christmas-create-progress-meter.is-indeterminate > span {
+  width: 38%;
+  animation: christmas-progress-sweep 1.2s ease-in-out infinite;
+}
+
+@keyframes christmas-card-assembling {
+  0%, 100% { transform: perspective(260px) rotateY(-9deg) translateY(0); }
+  50% { transform: perspective(260px) rotateY(8deg) translateY(-4px); }
+}
+
+@keyframes christmas-card-sparkle {
+  0%, 100% { opacity: 0.55; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+
+@keyframes christmas-progress-sweep {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(280%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-create-progress-art,
+  .christmas-create-progress-art span,
+  .christmas-create-progress-meter.is-indeterminate > span {
+    animation: none;
+  }
+}
+
 .christmas-create-panel .form-message,
 .christmas-gift-state .form-message {
   margin: 0;

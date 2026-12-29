@@ -76,6 +76,17 @@
         <p id="christmas-photo-status" class="christmas-photo-status" role="status" aria-live="polite"></p>
         <div id="christmas-photo-previews" class="christmas-photo-previews" aria-live="polite"></div>
         <button id="christmas-create-button" class="button" type="submit">Create my New Year poster</button>
+        <div id="christmas-create-progress" class="christmas-create-progress" role="status" aria-live="polite" aria-atomic="true" hidden>
+          <div class="christmas-create-progress-art" aria-hidden="true"><span>✦</span></div>
+          <div class="christmas-create-progress-copy">
+            <p id="christmas-create-progress-title" class="christmas-create-progress-title">Preparing your photos</p>
+            <p id="christmas-create-progress-detail" class="christmas-create-progress-detail"></p>
+            <div id="christmas-create-progress-meter" class="christmas-create-progress-meter" role="progressbar" aria-label="Memory card creation progress" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0">
+              <span id="christmas-create-progress-fill"></span>
+            </div>
+            <p id="christmas-create-progress-step" class="christmas-create-progress-step">Step 1 of 4</p>
+          </div>
+        </div>
         <p id="christmas-create-status" class="form-message" role="status" aria-live="polite"></p>
       </form>
 

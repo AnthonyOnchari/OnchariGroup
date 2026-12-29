@@ -6,8 +6,7 @@ import {
   normalizeChristmasMessage,
   normalizeChristmasRecipient
 } from './lib/christmas-poster.js';
-import { createNewYearPosterSvg } from './lib/new-year-poster.js';
-import { createNewYearMemoryPosterSvg, preloadNewYearCutout } from './lib/new-year-cutout.js';
+import { createNewYearMemoryPosterSvg, createNewYearPosterSvg } from './lib/new-year-poster.js';
 import { sanitizeRasterImage } from './lib/image-upload.js';
 import { supabase, supabaseConfigured } from './supabase-client.js';
 
@@ -22,6 +21,12 @@ const photoInput = document.getElementById('christmas-photos');
 const photoPreviews = document.getElementById('christmas-photo-previews');
 const photoSelectionStatus = document.getElementById('christmas-photo-status');
 const createButton = document.getElementById('christmas-create-button');
+const createProgress = document.getElementById('christmas-create-progress');
+const createProgressTitle = document.getElementById('christmas-create-progress-title');
+const createProgressDetail = document.getElementById('christmas-create-progress-detail');
+const createProgressStep = document.getElementById('christmas-create-progress-step');
+const createProgressMeter = document.getElementById('christmas-create-progress-meter');
+const createProgressFill = document.getElementById('christmas-create-progress-fill');
 const createStatus = document.getElementById('christmas-create-status');
 const giftState = document.getElementById('christmas-gift-state');
 const giftStatus = document.getElementById('christmas-gift-status');
@@ -57,6 +62,56 @@ const setStatus = (element, message, isError = false) => {
   element.classList.toggle('is-error', isError);
 };
 
+const describePosterProgress = (progress) => {
+  if (progress.stage === 'background') return 'Loading the poster background…';
+  if (progress.stage === 'photos') {
+    return `Photo ${progress.current} of ${progress.total} ready for its frame.`;
+  }
+  if (progress.stage === 'poster-ready') return 'Finishing the poster…';
+  if (progress.stage === 'poster-decoded') return 'Poster ready.';
+  return 'Preparing your poster…';
+};
+
+const updateCreateProgress = ({ step, title, detail, current, total }) => {
+  const wasHidden = createProgress.hidden;
+  createProgress.hidden = false;
+  if (wasHidden) createProgress.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  setStatus(createStatus, '');
+  createProgressTitle.textContent = title;
+  createProgressDetail.textContent = detail;
+  createProgressStep.textContent = `Step ${step} of 4`;
+  createProgressMeter.setAttribute('aria-valuetext', `Step ${step} of 4. ${detail}`);
+  if (Number.isFinite(current) && Number.isFinite(total) && total > 0) {
+    const completed = Math.max(0, Math.min(current, total));
+    createProgressMeter.classList.remove('is-indeterminate');
+    createProgressMeter.setAttribute('aria-valuemax', String(total));
+    createProgressMeter.setAttribute('aria-valuenow', String(completed));
+    createProgressFill.style.width = `${(completed / total) * 100}%`;
+    return;
+  }
+  createProgressMeter.classList.add('is-indeterminate');
+  createProgressMeter.removeAttribute('aria-valuemax');
+  createProgressMeter.removeAttribute('aria-valuenow');
+  createProgressMeter.removeAttribute('aria-valuetext');
+  createProgressFill.style.width = '';
+};
+
+const hideCreateProgress = () => {
+  createProgress.hidden = true;
+  createProgressMeter.classList.remove('is-indeterminate');
+  createProgressFill.style.width = '0';
+};
+
+const updateCreatePosterProgress = (progress) => {
+  updateCreateProgress({
+    step: 4,
+    title: 'Putting your memory card together',
+    detail: describePosterProgress(progress),
+    current: progress.current,
+    total: progress.total
+  });
+};
+
 const hasSeenChristmasIntro = () => {
   try { return localStorage.getItem(christmasIntroSeenKey) === '1'; } catch { return false; }
 };
@@ -78,6 +133,30 @@ const readBlobAsDataUrl = (blob) => new Promise((resolve, reject) => {
   reader.readAsDataURL(blob);
 });
 
+const readPhotoDimensions = (photo) => new Promise((resolve, reject) => {
+  const objectUrl = photo instanceof Blob ? URL.createObjectURL(photo) : '';
+  const image = new Image();
+  const cleanUp = () => {
+    image.onload = null;
+    image.onerror = null;
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+  };
+  image.onload = () => {
+    const dimensions = { width: image.naturalWidth, height: image.naturalHeight };
+    cleanUp();
+    if (!dimensions.width || !dimensions.height) {
+      reject(new Error('A family photo could not be prepared for the poster.'));
+      return;
+    }
+    resolve(dimensions);
+  };
+  image.onerror = () => {
+    cleanUp();
+    reject(new Error('A family photo could not be prepared for the poster.'));
+  };
+  image.src = objectUrl || photo;
+});
+
 const loadNewYearBackground = () => {
   if (!newYearBackgroundDataUrlPromise) {
     newYearBackgroundDataUrlPromise = fetch(christmasMemoryBackgroundUrl)
@@ -85,7 +164,11 @@ const loadNewYearBackground = () => {
         if (!response.ok) throw new Error('The New Year poster background could not be loaded.');
         return response.blob();
       })
-      .then(readBlobAsDataUrl);
+      .then(readBlobAsDataUrl)
+      .catch((error) => {
+        newYearBackgroundDataUrlPromise = null;
+        throw error;
+      });
   }
   return newYearBackgroundDataUrlPromise;
 };
@@ -143,6 +226,9 @@ const showCreateForm = () => {
   posterResult.hidden = true;
   giftState.hidden = true;
   createForm.hidden = false;
+  loadNewYearBackground().catch((error) => {
+    console.warn('Could not preload the New Year poster background; it will load when the card is made.', error);
+  });
   recipientInput.focus();
 };
 
@@ -158,43 +244,45 @@ const renderGift = async (gift, onProgress = () => {}) => {
   const message = gift.message === 'Wishing you a warm Christmas filled with beautiful family memories.'
     ? 'Wishing you a year filled with warmth, laughter and beautiful family memories.'
     : gift.message;
-  onProgress('Unwrapping your surprise… Step 3 of 3: preparing your poster.');
+  onProgress({ stage: 'background' });
   const backgroundImageDataUrl = await loadNewYearBackground();
-  const svg = gift.photo_data_urls?.length
-    ? await createNewYearMemoryPosterSvg({
+  const posterPhotos = gift.photo_blobs?.length ? gift.photo_blobs : gift.photo_data_urls;
+  let svg;
+  if (posterPhotos?.length) {
+    let preparedPhotoCount = 0;
+    const preparedPhotos = await Promise.all(posterPhotos.map(async (photo) => {
+      const [dataUrl, dimensions] = await Promise.all([
+        photo instanceof Blob ? readBlobAsDataUrl(photo) : Promise.resolve(photo),
+        readPhotoDimensions(photo)
+      ]);
+      preparedPhotoCount += 1;
+      onProgress({
+        stage: 'photos',
+        current: preparedPhotoCount,
+        total: posterPhotos.length
+      });
+      return { dataUrl, dimensions };
+    }));
+    svg = createNewYearMemoryPosterSvg({
       recipientName: gift.recipient_name,
       senderName: gift.sender_name,
       message,
       year,
-      photos: gift.photo_data_urls,
+      photos: preparedPhotos.map((photo) => photo.dataUrl),
+      photoDimensions: preparedPhotos.map((photo) => photo.dimensions),
       template: gift.template_id,
       logoDataUrl: christmasLogoDataUrl,
-      backgroundImageDataUrl,
-      onProgress: (progress) => {
-        if (progress.stage === 'cutout') {
-          onProgress(progress.complete
-            ? `Unwrapping your surprise… Step 3 of 3: photo cutouts ${progress.current} of ${progress.total} ready.`
-            : `Unwrapping your surprise… Step 3 of 3: preparing photo ${progress.current} of ${progress.total}.`);
-        } else if (progress.stage === 'model-download') {
-          const percent = progress.total > 0 ? Math.round((progress.current / progress.total) * 100) : 0;
-          const computeStep = progress.key.slice('compute:'.length);
-          const operation = {
-            decode: 'reading',
-            inference: 'removing the background from',
-            mask: 'finishing the cutout for'
-          }[computeStep];
-          const activity = progress.key.startsWith('compute:')
-            ? `${operation || 'processing'} photo ${progress.photo} of ${progress.photoCount}`
-            : `loading poster tools ${percent}%`;
-          onProgress(`Unwrapping your surprise… Step 3 of 3: ${activity}.`);
-        }
-      }
-    })
-    : createNewYearPosterSvg(gift.recipient_name, year, christmasLogoDataUrl, backgroundImageDataUrl);
+      backgroundImageDataUrl
+    });
+  } else {
+    svg = createNewYearPosterSvg(gift.recipient_name, year, christmasLogoDataUrl, backgroundImageDataUrl);
+  }
+  onProgress({ stage: 'poster-ready' });
   if (posterUrl) URL.revokeObjectURL(posterUrl);
   posterUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   posterImage.src = posterUrl;
   await posterImage.decode();
+  onProgress({ stage: 'poster-decoded' });
   posterImage.alt = gift.sender_name
     ? `New Year memory poster from ${gift.sender_name} for ${gift.recipient_name}`
     : `Happy New Year ${gift.recipient_name} poster`;
@@ -213,6 +301,7 @@ const renderGift = async (gift, onProgress = () => {}) => {
     : `I made a Happy New Year surprise just for you! Tap to reveal it: ${shareUrl.href}`;
   whatsappLink.href = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 
+  hideCreateProgress();
   createForm.hidden = true;
   signInPanel.hidden = true;
   giftState.hidden = true;
@@ -268,20 +357,16 @@ const loadSharedGift = async () => {
   }));
   const backgroundPromise = loadNewYearBackground();
   if (photoPaths.length) {
-    showGiftStatus(`Unwrapping your surprise… Step 2 of 3: loading 0 of ${photoPaths.length} photos and preparing image tools.`);
-    await Promise.all([
-      photoDataUrlsPromise,
-      backgroundPromise,
-      preloadNewYearCutout((progress) => {
-        const percent = progress.total > 0 ? Math.round((progress.current / progress.total) * 100) : 0;
-        showGiftStatus(`Unwrapping your surprise… Step 2 of 3: photos ${loadedPhotoCount} of ${photoPaths.length} loaded; poster tools ${percent}% ready.`);
-      })
-    ]);
+    showGiftStatus(`Unwrapping your surprise… Step 2 of 3: loading 0 of ${photoPaths.length} photos.`);
+    await Promise.all([photoDataUrlsPromise, backgroundPromise]);
   } else {
     showGiftStatus('Unwrapping your surprise… Step 2 of 3: this gift has no photos to load.');
   }
   const photoDataUrls = await photoDataUrlsPromise;
-  await renderGift({ ...gift, share_id: giftId, photo_data_urls: photoDataUrls }, showGiftStatus);
+  await renderGift({ ...gift, share_id: giftId, photo_data_urls: photoDataUrls }, (progress) => {
+    if (progress.stage === 'poster-decoded') return;
+    showGiftStatus(`Unwrapping your surprise… Step 3 of 3: ${describePosterProgress(progress)}`);
+  });
 };
 
 const startGoogleSignIn = async (
@@ -355,9 +440,15 @@ createForm.addEventListener('submit', async (event) => {
   }
 
   createButton.disabled = true;
-  const uploadedPaths = [];
+  setStatus(createStatus, '');
+  updateCreateProgress({
+    step: 1,
+    title: 'Preparing your photos',
+    detail: `Preparing photo 1 of ${files.length}…`
+  });
+  const uploadedPaths = new Array(files.length);
   let createdGift = null;
-  let photoDataUrls = [];
+  const compressedPhotos = [];
   let shareId = '';
   let combinedPhotoSize = 0;
   try {
@@ -365,30 +456,67 @@ createForm.addEventListener('submit', async (event) => {
     const templateId = chooseChristmasTemplate();
     for (let index = 0; index < files.length; index += 1) {
       const file = files[index];
-      setStatus(createStatus, `Preparing family photo ${index + 1} of ${files.length}…`);
+      updateCreateProgress({
+        step: 1,
+        title: 'Preparing your photos',
+        detail: `Preparing photo ${index + 1} of ${files.length}…`
+      });
       const compressed = await sanitizeRasterImage(file, {
         maxInputBytes: maxOriginalPhotoSize,
         maxOutputBytes: maxStoredPhotoSize,
-        maxDimension: 1600,
+        maxDimension: 1200,
         quality: 0.94
       });
       combinedPhotoSize += compressed.size;
       if (combinedPhotoSize > maxCombinedPhotoSize) {
         throw new Error('Together, the compressed photos are too large. Choose fewer or smaller photos.');
       }
-      photoDataUrls.push(await readBlobAsDataUrl(compressed));
+      compressedPhotos.push(compressed);
+      updateCreateProgress({
+        step: 1,
+        title: 'Preparing your photos',
+        detail: `Photo ${index + 1} of ${files.length} ready.`,
+        current: index + 1,
+        total: files.length
+      });
+    }
+
+    updateCreateProgress({
+      step: 2,
+      title: 'Saving your photos',
+      detail: 'Uploading your photos…'
+    });
+    let uploadedPhotoCount = 0;
+    const uploadResults = await Promise.allSettled(compressedPhotos.map(async (compressed, index) => {
       const path = `${currentUser.id}/${shareId}/${index + 1}.jpg`;
-      setStatus(createStatus, `Saving family photo ${index + 1} of ${files.length}…`);
       const { error: uploadError } = await supabase.storage.from(memoryBucket).upload(path, compressed, {
         contentType: 'image/jpeg',
         cacheControl: '3600',
         upsert: false
       });
-      if (uploadError) throw new Error(uploadError.message);
-      uploadedPaths.push(path);
+      if (uploadError) throw new Error(`Could not save photo ${index + 1}: ${uploadError.message}`);
+      uploadedPaths[index] = path;
+      uploadedPhotoCount += 1;
+      updateCreateProgress({
+        step: 2,
+        title: 'Saving your photos',
+        detail: `${uploadedPhotoCount} of ${files.length} photos saved.`,
+        current: uploadedPhotoCount,
+        total: files.length
+      });
+    }));
+    const uploadFailure = uploadResults.find((result) => result.status === 'rejected');
+    if (uploadFailure) {
+      throw uploadFailure.reason instanceof Error
+        ? uploadFailure.reason
+        : new Error('Could not save all the selected photos. Please try again.');
     }
 
-    setStatus(createStatus, 'Putting your memory card together…');
+    updateCreateProgress({
+      step: 3,
+      title: 'Saving your card',
+      detail: 'Saving your memory card details…'
+    });
     const { data, error } = await supabase
       .from('christmas_gifts')
       .insert({
@@ -403,12 +531,12 @@ createForm.addEventListener('submit', async (event) => {
       .select('share_id, recipient_name, sender_name, message, template_id, photo_paths, created_at')
       .single();
     if (error) throw new Error(`${error.message}. Check that the memory-card setup has been applied.`);
-    createdGift = { ...data, photo_data_urls: photoDataUrls };
+    createdGift = { ...data, photo_blobs: compressedPhotos };
   } catch (error) {
     let cleanupFailed = false;
     let cleanupError;
     try {
-      cleanupError = await removeUploadedPhotos(uploadedPaths);
+      cleanupError = await removeUploadedPhotos(uploadedPaths.filter(Boolean));
     } catch (removeError) {
       cleanupError = removeError;
     }
@@ -416,25 +544,34 @@ createForm.addEventListener('submit', async (event) => {
       cleanupFailed = true;
       console.error('Could not remove uploaded family photos after memory-card creation failed.', cleanupError);
     }
+    hideCreateProgress();
     const message = error instanceof Error ? error.message : 'Please try again.';
     setStatus(
       createStatus,
       `Could not create your memory card: ${message}${cleanupFailed ? ' Some uploaded photos could not be removed; please contact support.' : ''}`,
       true
     );
+    createButton.disabled = false;
+    return;
+  }
+
+  window.history.replaceState(null, '', `christmas.html?gift=${encodeURIComponent(shareId)}`);
+  updateCreateProgress({
+    step: 4,
+    title: 'Putting your memory card together',
+    detail: 'Arranging your photos in their frames…'
+  });
+  try {
+    await renderGift(createdGift, (progress) => updateCreatePosterProgress(progress));
+  } catch (error) {
+    hideCreateProgress();
+    createForm.hidden = true;
+    showGiftStatus(
+      `Your memory card was saved, but the poster could not be displayed: ${error instanceof Error ? error.message : 'Please reload to open it.'}`,
+      true
+    );
   } finally {
     createButton.disabled = false;
-  }
-  if (createdGift) {
-    window.history.replaceState(null, '', `christmas.html?gift=${encodeURIComponent(shareId)}`);
-    try {
-      await renderGift(createdGift);
-    } catch (error) {
-      showGiftStatus(
-        `Your memory card was saved, but the poster could not be displayed: ${error instanceof Error ? error.message : 'Please reload to open it.'}`,
-        true
-      );
-    }
   }
 });
 

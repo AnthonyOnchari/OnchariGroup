@@ -44,6 +44,33 @@ test('creates readable New Year photo posters with safely escaped details', () =
   assert.match(ivory, /fill="#143d2e" font-size="112"/);
 });
 
+test('makes the first of three whole photos the large framed image', () => {
+  const photos = [
+    'data:image/jpeg;base64,group-photo',
+    'data:image/jpeg;base64,portrait-photo',
+    'data:image/jpeg;base64,landscape-photo'
+  ];
+  const poster = createNewYearMemoryPosterSvg({
+    recipientName: 'Sam',
+    senderName: 'Family',
+    message: 'A new year together.',
+    photos,
+    photoDimensions: [
+      { width: 1600, height: 900 },
+      { width: 900, height: 1200 },
+      { width: 1200, height: 900 }
+    ],
+    template: 'evergreen'
+  });
+  const frames = [...poster.matchAll(/<g class="photo-collage-layer">\s*<rect x="[\d.]+" y="[\d.]+" width="([\d.]+)" height="([\d.]+)"[^>]*>\s*<image href="([^"]+)"/g)];
+  const areas = frames.map(([, width, height]) => Number(width) * Number(height));
+
+  assert.equal(frames.length, 3);
+  assert.deepEqual(frames.map(([, , , photo]) => photo), photos);
+  assert.ok(areas[0] > areas[1] && areas[0] > areas[2]);
+  assert.equal((poster.match(/preserveAspectRatio="xMidYMid meet"/g) || []).length, 3);
+});
+
 test('creates a New Year fallback poster for older gifts without photos', () => {
   const poster = createNewYearPosterSvg(
     'Sam',
