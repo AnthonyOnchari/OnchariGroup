@@ -297,6 +297,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
+  const showAuthFailure = (error) => {
+    const details = error instanceof Error ? error.message : 'An unexpected sign-in error occurred.';
+    renderAccessNotice('Could not verify staff access', `Please refresh and try again. Details: ${details}`);
+    accessNotice.hidden = false;
+    workspace.hidden = true;
+  };
+
   const formatDate = (value) => value
     ? new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium' }).format(new Date(`${value.slice(0, 10)}T12:00:00`))
     : 'To be agreed';
@@ -1503,11 +1510,19 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('verified-payment-date').value = new Date().toISOString().slice(0, 10);
 
   if (!supabaseConfigured) {
+    accessNotice.hidden = true;
     setupNotice.hidden = false;
     return;
   }
   supabase.auth.onAuthStateChange((_event, currentSession) => {
-    window.setTimeout(() => renderSession(currentSession), 0);
+    window.setTimeout(() => {
+      renderSession(currentSession).catch(showAuthFailure);
+    }, 0);
   });
-  supabase.auth.getSession().then(({ data }) => renderSession(data.session));
+  supabase.auth.getSession()
+    .then(({ data, error }) => {
+      if (error) throw error;
+      return renderSession(data.session);
+    })
+    .catch(showAuthFailure);
 });
