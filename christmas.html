@@ -6,7 +6,7 @@
     <meta name="description" content="Create a personalized New Year memory poster with your photos and send a New Year surprise to someone you love." />
     <meta name="robots" content="noindex, nofollow" />
     <title>Happy New Year | Onchari Group</title>
-    <link rel="stylesheet" href="styles.css?v=christmas-gifts-v10-20261229" />
+    <link rel="stylesheet" href="styles.css?v=christmas-gifts-v12-20261229" />
     <link rel="icon" type="image/png" href="assets/logo/Onchari Group Logo white bg (1).png" />
   </head>
   <body data-page="christmas">
@@ -57,7 +57,7 @@
         <textarea id="christmas-message" name="message" rows="3" maxlength="160" required>Wishing you a year filled with warmth, laughter and beautiful family memories.</textarea>
         <label for="christmas-photos">Add photos</label>
         <input id="christmas-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" required aria-describedby="christmas-photo-help christmas-photo-status" />
-        <p id="christmas-photo-help" class="christmas-photo-help">Choose one family photo.</p>
+        <p id="christmas-photo-help" class="christmas-photo-help">Choose one family photo. You can crop it before creating the poster.</p>
         <p id="christmas-photo-status" class="christmas-photo-status" role="status" aria-live="polite"></p>
         <div id="christmas-photo-previews" class="christmas-photo-previews" aria-live="polite"></div>
         <button id="christmas-create-button" class="button" type="submit">Create my New Year poster</button>
@@ -72,6 +72,45 @@
             <span id="christmas-create-progress-fill"></span>
           </div>
           <p id="christmas-create-progress-step" class="christmas-create-progress-step">Step 1 of 4</p>
+        </div>
+      </dialog>
+
+      <dialog id="christmas-photo-crop" class="christmas-photo-crop" aria-labelledby="christmas-photo-crop-title" aria-describedby="christmas-photo-crop-help">
+        <div class="christmas-photo-crop-content">
+          <div class="christmas-photo-crop-heading">
+            <h2 id="christmas-photo-crop-title">Adjust your photo</h2>
+            <p id="christmas-photo-crop-help">Choose a portrait or landscape frame. Drag or pinch to adjust the photo; use the controls to rotate or reset it.</p>
+          </div>
+          <div class="christmas-photo-crop-stage">
+            <canvas id="christmas-photo-crop-canvas" tabindex="0" aria-label="Crop preview. Drag to reposition, pinch to zoom, or use the arrow keys."></canvas>
+          </div>
+          <div class="christmas-photo-crop-tools" role="group" aria-label="Crop and rotation controls">
+            <button id="christmas-photo-crop-landscape" class="christmas-photo-crop-tool" type="button" aria-label="Landscape crop" aria-pressed="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="1.5"></rect></svg>
+            </button>
+            <button id="christmas-photo-crop-portrait" class="christmas-photo-crop-tool" type="button" aria-label="Portrait crop" aria-pressed="false">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="1.5"></rect></svg>
+            </button>
+            <span class="christmas-photo-crop-tool-divider" aria-hidden="true"></span>
+            <button id="christmas-photo-crop-rotate-left" class="christmas-photo-crop-tool" type="button" aria-label="Rotate counterclockwise">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5"></path><path d="M4.6 8a8.5 8.5 0 1 1-1 7"></path></svg>
+            </button>
+            <button id="christmas-photo-crop-rotate-right" class="christmas-photo-crop-tool" type="button" aria-label="Rotate clockwise">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 9V4h-5"></path><path d="M19.4 8a8.5 8.5 0 1 0 1 7"></path></svg>
+            </button>
+            <button id="christmas-photo-crop-reset" class="christmas-photo-crop-tool" type="button" aria-label="Reset crop">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2.2 5.5"></path><path d="M4 4v7h7"></path></svg>
+            </button>
+          </div>
+          <label class="christmas-photo-crop-zoom-label" for="christmas-photo-crop-zoom">
+            Zoom <output id="christmas-photo-crop-zoom-value" for="christmas-photo-crop-zoom">1×</output>
+          </label>
+          <input id="christmas-photo-crop-zoom" class="christmas-photo-crop-zoom" type="range" min="1" max="3" step="0.05" value="1" />
+          <p id="christmas-photo-crop-status" class="christmas-photo-crop-status" role="status" aria-live="polite"></p>
+          <div class="christmas-photo-crop-actions">
+            <button id="christmas-photo-crop-cancel" class="button-ghost" type="button">Cancel</button>
+            <button id="christmas-photo-crop-apply" class="button" type="button">Use this crop</button>
+          </div>
         </div>
       </dialog>
 

@@ -8,6 +8,7 @@ import {
 } from './lib/christmas-poster.js';
 import { createNewYearMemoryPosterSvg, createNewYearPosterSvg } from './lib/new-year-poster.js';
 import { sanitizeRasterImage } from './lib/image-upload.js';
+import { getPhotoCropRect, getPhotoOrientationDimensions } from './lib/photo-crop.js';
 import { supabase, supabaseConfigured } from './supabase-client.js';
 
 const signInPanel = document.getElementById('christmas-signin-panel');
@@ -20,6 +21,18 @@ const messageInput = document.getElementById('christmas-message');
 const photoInput = document.getElementById('christmas-photos');
 const photoPreviews = document.getElementById('christmas-photo-previews');
 const photoSelectionStatus = document.getElementById('christmas-photo-status');
+const photoCropDialog = document.getElementById('christmas-photo-crop');
+const photoCropCanvas = document.getElementById('christmas-photo-crop-canvas');
+const photoCropZoom = document.getElementById('christmas-photo-crop-zoom');
+const photoCropZoomValue = document.getElementById('christmas-photo-crop-zoom-value');
+const photoCropStatus = document.getElementById('christmas-photo-crop-status');
+const photoCropLandscape = document.getElementById('christmas-photo-crop-landscape');
+const photoCropPortrait = document.getElementById('christmas-photo-crop-portrait');
+const photoCropRotateLeft = document.getElementById('christmas-photo-crop-rotate-left');
+const photoCropRotateRight = document.getElementById('christmas-photo-crop-rotate-right');
+const photoCropReset = document.getElementById('christmas-photo-crop-reset');
+const photoCropCancel = document.getElementById('christmas-photo-crop-cancel');
+const photoCropApply = document.getElementById('christmas-photo-crop-apply');
 const createButton = document.getElementById('christmas-create-button');
 const createProgress = document.getElementById('christmas-create-progress');
 const createProgressTitle = document.getElementById('christmas-create-progress-title');
@@ -54,8 +67,22 @@ let currentGift = null;
 let posterUrl = '';
 let downloadReturnPending = params.get('download') === '1';
 let previewUrls = [];
+let selectedPhoto = null;
+let photoCropApplied = false;
+let photoCropImage = null;
+let photoCropSourceUrl = '';
+let photoCropOrientation = 'landscape';
+let photoCropRotation = 0;
+let photoCropZoomLevel = 1;
+let photoCropCenterX = 0.5;
+let photoCropCenterY = 0.5;
+let photoCropPointers = new Map();
+let photoCropDrag = null;
+let photoCropPinchStartDistance = 0;
+let photoCropPinchStartZoom = 1;
+let photoCropHasUserEdited = false;
 let newYearBackgroundDataUrlPromise;
-let createProgressScrollY = 0;
+let pageScrollLockY = 0;
 
 const setStatus = (element, message, isError = false) => {
   element.textContent = message;
@@ -72,28 +99,28 @@ const describePosterProgress = (progress) => {
   return 'Preparing your poster…';
 };
 
-const lockCreateProgressScroll = () => {
-  if (document.documentElement.classList.contains('christmas-create-progress-open')) return;
-  createProgressScrollY = window.scrollY;
-  document.documentElement.classList.add('christmas-create-progress-open');
-  document.body.classList.add('christmas-create-progress-open');
-  document.body.style.top = `-${createProgressScrollY}px`;
+const lockPageScroll = () => {
+  if (document.documentElement.classList.contains('page-dialog-open')) return;
+  pageScrollLockY = window.scrollY;
+  document.documentElement.classList.add('page-dialog-open');
+  document.body.classList.add('page-dialog-open');
+  document.body.style.top = `-${pageScrollLockY}px`;
 };
 
-const unlockCreateProgressScroll = () => {
-  if (!document.documentElement.classList.contains('christmas-create-progress-open')) return;
-  document.documentElement.classList.remove('christmas-create-progress-open');
-  document.body.classList.remove('christmas-create-progress-open');
+const unlockPageScroll = () => {
+  if (!document.documentElement.classList.contains('page-dialog-open')) return;
+  document.documentElement.classList.remove('page-dialog-open');
+  document.body.classList.remove('page-dialog-open');
   document.body.style.top = '';
   const previousScrollBehavior = document.documentElement.style.scrollBehavior;
   document.documentElement.style.scrollBehavior = 'auto';
-  window.scrollTo(0, createProgressScrollY);
+  window.scrollTo(0, pageScrollLockY);
   document.documentElement.style.scrollBehavior = previousScrollBehavior;
 };
 
 const updateCreateProgress = ({ step, title, detail, current, total }) => {
   if (!createProgress.open) {
-    lockCreateProgressScroll();
+    lockPageScroll();
     createProgress.showModal();
   }
   setStatus(createStatus, '');
@@ -118,7 +145,7 @@ const updateCreateProgress = ({ step, title, detail, current, total }) => {
 
 const hideCreateProgress = () => {
   if (createProgress.open) createProgress.close();
-  unlockCreateProgressScroll();
+  unlockPageScroll();
   createProgressMeter.classList.remove('is-indeterminate');
   createProgressFill.style.width = '0';
 };
@@ -134,7 +161,16 @@ const updateCreatePosterProgress = (progress) => {
 };
 
 createProgress.addEventListener('cancel', (event) => event.preventDefault());
-createProgress.addEventListener('close', unlockCreateProgressScroll);
+createProgress.addEventListener('close', unlockPageScroll);
+photoCropDialog.addEventListener('close', () => {
+  if (photoCropSourceUrl) URL.revokeObjectURL(photoCropSourceUrl);
+  photoCropSourceUrl = '';
+  photoCropImage = null;
+  photoCropPointers.clear();
+  photoCropDrag = null;
+  photoCropPinchStartDistance = 0;
+  unlockPageScroll();
+});
 
 const readBlobAsDataUrl = (blob) => new Promise((resolve, reject) => {
   const reader = new FileReader();
@@ -195,13 +231,360 @@ const removeUploadedPosters = async (paths) => {
   return error;
 };
 
-photoInput.addEventListener('change', () => {
+const renderPhotoPreview = (photo) => {
   previewUrls.forEach((url) => URL.revokeObjectURL(url));
   previewUrls = [];
   photoPreviews.replaceChildren();
+  if (!photo) return;
+
+  const url = URL.createObjectURL(photo);
+  previewUrls.push(url);
+  const item = document.createElement('div');
+  item.className = 'christmas-photo-preview-item';
+  const image = document.createElement('img');
+  image.src = url;
+  image.alt = 'Selected family photo preview';
+  const cropButton = document.createElement('button');
+  cropButton.className = 'christmas-photo-crop-button';
+  cropButton.type = 'button';
+  cropButton.textContent = photoCropApplied ? 'Adjust crop' : 'Crop photo';
+  cropButton.addEventListener('click', () => {
+    openPhotoCrop().catch((error) => {
+      setStatus(createStatus, error instanceof Error ? error.message : 'This photo could not be opened for cropping.', true);
+    });
+  });
+  item.append(image, cropButton);
+  photoPreviews.append(item);
+};
+
+const drawPhotoCrop = () => {
+  if (!photoCropImage) return;
+  const dimensions = getPhotoOrientationDimensions(
+    photoCropImage.naturalWidth,
+    photoCropImage.naturalHeight,
+    photoCropRotation
+  );
+  const maxWidth = Math.max(1, Math.min(640, photoCropCanvas.closest('.christmas-photo-crop-content').clientWidth || 640));
+  const maxHeight = Math.max(1, Math.min(480, window.innerHeight * 0.42));
+  const aspectRatio = photoCropOrientation === 'landscape' ? 16 / 9 : 9 / 16;
+  const previewScale = Math.min(maxWidth / aspectRatio, maxHeight);
+  const width = Math.max(1, Math.round(previewScale * aspectRatio));
+  const height = Math.max(1, Math.round(previewScale));
+  photoCropCanvas.width = width;
+  photoCropCanvas.height = height;
+  photoCropCanvas.style.width = `${width}px`;
+  photoCropCanvas.style.height = `${height}px`;
+
+  const context = photoCropCanvas.getContext('2d');
+  if (!context) throw new Error('Your browser could not prepare the crop preview.');
+  const region = getPhotoCropRect(
+    dimensions.width,
+    dimensions.height,
+    photoCropZoomLevel,
+    photoCropCenterX,
+    photoCropCenterY,
+    aspectRatio
+  );
+  context.clearRect(0, 0, width, height);
+  drawOrientedPhotoCrop(context, region, width / region.width);
+};
+
+const drawOrientedPhotoCrop = (context, region, scale) => {
+  const sourceWidth = photoCropImage.naturalWidth;
+  const sourceHeight = photoCropImage.naturalHeight;
+  context.save();
+  context.scale(scale, scale);
+  context.translate(-region.x, -region.y);
+  if (photoCropRotation === 90) {
+    context.translate(sourceHeight, 0);
+    context.rotate(Math.PI / 2);
+  } else if (photoCropRotation === 180) {
+    context.translate(sourceWidth, sourceHeight);
+    context.rotate(Math.PI);
+  } else if (photoCropRotation === 270) {
+    context.translate(0, sourceWidth);
+    context.rotate(-Math.PI / 2);
+  }
+  context.drawImage(photoCropImage, 0, 0);
+  context.restore();
+};
+
+const rotatePhotoCrop = (direction) => {
+  if (!photoCropImage) return;
+  photoCropHasUserEdited = true;
+  const previousCenterX = photoCropCenterX;
+  const previousCenterY = photoCropCenterY;
+  photoCropRotation = (photoCropRotation + direction + 360) % 360;
+  if (direction === 90) {
+    photoCropCenterX = 1 - previousCenterY;
+    photoCropCenterY = previousCenterX;
+  } else {
+    photoCropCenterX = previousCenterY;
+    photoCropCenterY = 1 - previousCenterX;
+  }
+  drawPhotoCrop();
+};
+
+const detectPhotoFaceCenter = async (image) => {
+  const FaceDetectorApi = window.FaceDetector;
+  if (typeof FaceDetectorApi !== 'function') return null;
+  const detector = new FaceDetectorApi({ fastMode: true, maxDetectedFaces: 8 });
+  const faces = await detector.detect(image);
+  const largestFace = faces
+    .map((face) => face.boundingBox)
+    .filter((box) => box && Number.isFinite(box.x) && Number.isFinite(box.y)
+      && Number.isFinite(box.width) && Number.isFinite(box.height) && box.width > 0 && box.height > 0)
+    .sort((left, right) => (right.width * right.height) - (left.width * left.height))[0];
+  if (!largestFace) return null;
+  return {
+    x: (largestFace.x + largestFace.width / 2) / image.naturalWidth,
+    y: (largestFace.y + largestFace.height / 2) / image.naturalHeight
+  };
+};
+
+const autoFramePhoto = async (image) => {
+  try {
+    const focus = await detectPhotoFaceCenter(image);
+    if (!focus || !photoCropDialog.open || photoCropImage !== image || photoCropHasUserEdited) return;
+    photoCropCenterX = focus.x;
+    photoCropCenterY = focus.y;
+    setStatus(photoCropStatus, 'Centered on the person in the photo.');
+    drawPhotoCrop();
+  } catch {
+    if (photoCropDialog.open && photoCropImage === image && !photoCropHasUserEdited) {
+      setStatus(photoCropStatus, 'Automatic framing is unavailable. Drag the photo to adjust it.');
+    }
+  }
+};
+
+const setPhotoCropZoom = (zoom) => {
+  const steppedZoom = Math.max(1, Math.min(3, Math.round(zoom * 20) / 20));
+  photoCropZoomLevel = Number(steppedZoom.toFixed(2));
+  photoCropZoom.value = String(photoCropZoomLevel);
+  photoCropZoomValue.value = `${photoCropZoomLevel.toFixed(1).replace(/\.0$/, '')}×`;
+  drawPhotoCrop();
+};
+
+const openPhotoCrop = async () => {
+  if (!selectedPhoto || photoCropDialog.open) return;
+  const sourceUrl = URL.createObjectURL(selectedPhoto);
+  const image = new Image();
+  try {
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error('This photo could not be opened for cropping.'));
+      image.src = sourceUrl;
+    });
+  } catch (error) {
+    URL.revokeObjectURL(sourceUrl);
+    throw error;
+  }
+  if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth * image.naturalHeight > 40_000_000) {
+    URL.revokeObjectURL(sourceUrl);
+    throw new Error('This photo is too large to crop safely. Choose a smaller image.');
+  }
+
+  photoCropImage = image;
+  photoCropSourceUrl = sourceUrl;
+  photoCropOrientation = 'landscape';
+  photoCropRotation = 0;
+  photoCropZoomLevel = 1;
+  photoCropCenterX = 0.5;
+  photoCropCenterY = image.naturalHeight > image.naturalWidth ? 0.42 : 0.5;
+  photoCropHasUserEdited = false;
+  photoCropPointers.clear();
+  photoCropDrag = null;
+  photoCropPinchStartDistance = 0;
+  photoCropZoom.value = '1';
+  photoCropZoomValue.value = '1×';
+  photoCropLandscape.setAttribute('aria-pressed', 'true');
+  photoCropPortrait.setAttribute('aria-pressed', 'false');
+  setStatus(photoCropStatus, '');
+  try {
+    photoCropDialog.showModal();
+    lockPageScroll();
+    drawPhotoCrop();
+  } catch (error) {
+    if (photoCropDialog.open) photoCropDialog.close();
+    else {
+      URL.revokeObjectURL(photoCropSourceUrl);
+      photoCropSourceUrl = '';
+      photoCropImage = null;
+    }
+    throw error;
+  }
+  photoCropZoom.focus();
+  autoFramePhoto(image);
+};
+
+const applyPhotoCrop = async () => {
+  if (!photoCropImage) return;
+  const dimensions = getPhotoOrientationDimensions(
+    photoCropImage.naturalWidth,
+    photoCropImage.naturalHeight,
+    photoCropRotation
+  );
+  const region = getPhotoCropRect(
+    dimensions.width,
+    dimensions.height,
+    photoCropZoomLevel,
+    photoCropCenterX,
+    photoCropCenterY,
+    photoCropOrientation === 'landscape' ? 16 / 9 : 9 / 16
+  );
+  const scale = Math.min(1, 2400 / Math.max(region.width, region.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(region.width * scale));
+  canvas.height = Math.max(1, Math.round(region.height * scale));
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Your browser could not prepare the cropped photo.');
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  drawOrientedPhotoCrop(context, region, scale);
+  const croppedPhoto = await new Promise((resolve) => {
+    canvas.toBlob(resolve, 'image/jpeg', 0.94);
+  });
+  if (!croppedPhoto) throw new Error('The cropped photo could not be saved. Please try again.');
+  if (croppedPhoto.size > maxOriginalPhotoSize) {
+    throw new Error('The cropped photo is too large. Please choose a smaller crop.');
+  }
+
+  selectedPhoto = croppedPhoto;
+  photoCropApplied = true;
+  renderPhotoPreview(selectedPhoto);
+  setStatus(photoSelectionStatus, '1 of 1 selected. Crop applied.');
+  photoCropDialog.close();
+};
+
+const setPhotoCropOrientation = (orientation) => {
+  photoCropHasUserEdited = true;
+  photoCropOrientation = orientation;
+  photoCropLandscape.setAttribute('aria-pressed', String(orientation === 'landscape'));
+  photoCropPortrait.setAttribute('aria-pressed', String(orientation === 'portrait'));
+  drawPhotoCrop();
+};
+
+photoCropZoom.addEventListener('input', () => {
+  photoCropHasUserEdited = true;
+  setPhotoCropZoom(Number(photoCropZoom.value));
+});
+
+photoCropLandscape.addEventListener('click', () => setPhotoCropOrientation('landscape'));
+photoCropPortrait.addEventListener('click', () => setPhotoCropOrientation('portrait'));
+photoCropRotateLeft.addEventListener('click', () => rotatePhotoCrop(270));
+photoCropRotateRight.addEventListener('click', () => rotatePhotoCrop(90));
+photoCropReset.addEventListener('click', () => {
+  if (!photoCropImage) return;
+  photoCropOrientation = 'landscape';
+  photoCropRotation = 0;
+  photoCropZoomLevel = 1;
+  photoCropCenterX = 0.5;
+  photoCropCenterY = photoCropImage.naturalHeight > photoCropImage.naturalWidth ? 0.42 : 0.5;
+  photoCropHasUserEdited = false;
+  photoCropLandscape.setAttribute('aria-pressed', 'true');
+  photoCropPortrait.setAttribute('aria-pressed', 'false');
+  setStatus(photoCropStatus, '');
+  setPhotoCropZoom(1);
+  autoFramePhoto(photoCropImage);
+});
+photoCropCancel.addEventListener('click', () => photoCropDialog.close());
+photoCropApply.addEventListener('click', () => {
+  applyPhotoCrop().catch((error) => {
+    setStatus(photoCropStatus, error instanceof Error ? error.message : 'The cropped photo could not be saved. Please try again.', true);
+  });
+});
+
+photoCropCanvas.addEventListener('pointerdown', (event) => {
+  if (!photoCropImage) return;
+  photoCropHasUserEdited = true;
+  photoCropPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  photoCropCanvas.setPointerCapture(event.pointerId);
+  if (photoCropPointers.size >= 2) {
+    const [first, second] = Array.from(photoCropPointers.values());
+    photoCropPinchStartDistance = Math.hypot(second.x - first.x, second.y - first.y);
+    photoCropPinchStartZoom = photoCropZoomLevel;
+    photoCropDrag = null;
+    return;
+  }
+  photoCropDrag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+});
+photoCropCanvas.addEventListener('pointermove', (event) => {
+  if (!photoCropImage || !photoCropPointers.has(event.pointerId)) return;
+  photoCropPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (photoCropPointers.size >= 2) {
+    if (!photoCropPinchStartDistance) return;
+    const [first, second] = Array.from(photoCropPointers.values());
+    const distance = Math.hypot(second.x - first.x, second.y - first.y);
+    setPhotoCropZoom(photoCropPinchStartZoom * distance / photoCropPinchStartDistance);
+    return;
+  }
+  if (!photoCropDrag || photoCropDrag.pointerId !== event.pointerId) return;
+  const bounds = photoCropCanvas.getBoundingClientRect();
+  if (!bounds.width || !bounds.height) return;
+  const dimensions = getPhotoOrientationDimensions(
+    photoCropImage.naturalWidth,
+    photoCropImage.naturalHeight,
+    photoCropRotation
+  );
+  const region = getPhotoCropRect(
+    dimensions.width,
+    dimensions.height,
+    photoCropZoomLevel,
+    photoCropCenterX,
+    photoCropCenterY,
+    photoCropOrientation === 'landscape' ? 16 / 9 : 9 / 16
+  );
+  photoCropCenterX = Math.max(0, Math.min(1, photoCropCenterX
+    - ((event.clientX - photoCropDrag.x) * region.width) / (bounds.width * dimensions.width)));
+  photoCropCenterY = Math.max(0, Math.min(1, photoCropCenterY
+    - ((event.clientY - photoCropDrag.y) * region.height) / (bounds.height * dimensions.height)));
+  photoCropDrag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+  drawPhotoCrop();
+});
+const finishPhotoCropPointer = (event) => {
+  photoCropPointers.delete(event.pointerId);
+  photoCropPinchStartDistance = 0;
+  if (photoCropPointers.size === 1) {
+    const [pointerId, point] = Array.from(photoCropPointers.entries())[0];
+    photoCropDrag = { pointerId, x: point.x, y: point.y };
+    return;
+  }
+  photoCropDrag = null;
+};
+photoCropCanvas.addEventListener('pointerup', finishPhotoCropPointer);
+photoCropCanvas.addEventListener('pointercancel', finishPhotoCropPointer);
+photoCropCanvas.addEventListener('keydown', (event) => {
+  if (!photoCropImage || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+  event.preventDefault();
+  const dimensions = getPhotoOrientationDimensions(
+    photoCropImage.naturalWidth,
+    photoCropImage.naturalHeight,
+    photoCropRotation
+  );
+  const region = getPhotoCropRect(
+    dimensions.width,
+    dimensions.height,
+    photoCropZoomLevel,
+    photoCropCenterX,
+    photoCropCenterY,
+    photoCropOrientation === 'landscape' ? 16 / 9 : 9 / 16
+  );
+  const xDirection = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
+  const yDirection = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
+  photoCropCenterX = Math.max(0, Math.min(1, photoCropCenterX
+    + (xDirection * region.width * 24) / (photoCropCanvas.clientWidth * dimensions.width)));
+  photoCropCenterY = Math.max(0, Math.min(1, photoCropCenterY
+    + (yDirection * region.height * 24) / (photoCropCanvas.clientHeight * dimensions.height)));
+  drawPhotoCrop();
+});
+
+photoInput.addEventListener('change', () => {
+  selectedPhoto = null;
+  photoCropApplied = false;
   const files = Array.from(photoInput.files || []);
   if (files.length > maxPhotoCount) {
     photoInput.value = '';
+    renderPhotoPreview(null);
     setStatus(photoSelectionStatus, '');
     setStatus(createStatus, 'Choose one family photo.', true);
     return;
@@ -209,20 +592,15 @@ photoInput.addEventListener('change', () => {
   const invalidFile = files.find((file) => file.size < 1 || file.size > maxOriginalPhotoSize);
   if (invalidFile) {
     photoInput.value = '';
+    renderPhotoPreview(null);
     setStatus(photoSelectionStatus, '');
     setStatus(createStatus, 'Choose a supported photo up to 15 MB.', true);
     return;
   }
+  selectedPhoto = files[0] || null;
   setStatus(createStatus, '');
   setStatus(photoSelectionStatus, files.length ? `${files.length} of ${maxPhotoCount} selected.` : '');
-  files.forEach((file, index) => {
-    const url = URL.createObjectURL(file);
-    previewUrls.push(url);
-    const image = document.createElement('img');
-    image.src = url;
-    image.alt = `Family memory preview ${index + 1}`;
-    photoPreviews.append(image);
-  });
+  renderPhotoPreview(selectedPhoto);
 });
 
 const createPosterSvg = async (gift, onProgress = () => {}) => {
@@ -470,6 +848,7 @@ createForm.addEventListener('submit', async (event) => {
   const senderName = normalizeChristmasRecipient(senderInput.value);
   const message = normalizeChristmasMessage(messageInput.value);
   const files = Array.from(photoInput.files || []);
+  const photoToPrepare = selectedPhoto;
   if (!recipientName) {
     setStatus(createStatus, 'Enter a recipient name between 1 and 80 characters.', true);
     recipientInput.focus();
@@ -485,7 +864,7 @@ createForm.addEventListener('submit', async (event) => {
     messageInput.focus();
     return;
   }
-  if (files.length !== maxPhotoCount) {
+  if (files.length !== maxPhotoCount || !photoToPrepare) {
     setStatus(createStatus, 'Choose one family photo.', true);
     photoInput.focus();
     return;
@@ -517,7 +896,7 @@ createForm.addEventListener('submit', async (event) => {
     shareId = crypto.randomUUID();
     const templateId = chooseChristmasTemplate();
     const createdAt = new Date().toISOString();
-    photoBlob = await sanitizeRasterImage(files[0], {
+    photoBlob = await sanitizeRasterImage(photoToPrepare, {
       maxInputBytes: maxOriginalPhotoSize,
       maxOutputBytes: maxStoredPhotoSize,
       maxDimension: 1200,
@@ -701,6 +1080,8 @@ createAnotherButton.addEventListener('click', () => {
       || currentUser.user_metadata?.name
       || '';
     photoInput.value = '';
+    selectedPhoto = null;
+    photoCropApplied = false;
     photoPreviews.replaceChildren();
     previewUrls.forEach((url) => URL.revokeObjectURL(url));
     previewUrls = [];

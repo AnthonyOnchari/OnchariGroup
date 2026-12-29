@@ -1,4 +1,5 @@
 import chatLogoUrl from "./assets/logo/logo-white-160.png";
+import chatAssistantAvatarUrl from "./assets/assistant-headset.png";
 import { supabase, supabaseConfigured } from './supabase-client.js';
 import { getAssistantReply } from './lib/assistant.js';
 import { getChristmasReturnPath } from './lib/christmas-poster.js';
@@ -409,7 +410,7 @@ document.addEventListener('DOMContentLoaded', () => {
   chatWidget.className = 'chat-widget';
   chatWidget.innerHTML = `
     <button class="chat-launcher" type="button" aria-label="Open Onchari Group Assistant" aria-expanded="false">
-      <img src="${chatLogoUrl}" alt="" width="48" height="48" />
+      <img class="chat-launcher-avatar" src="${chatAssistantAvatarUrl}" alt="" width="42" height="42" />
       <span class="chat-unread-badge" hidden></span>
     </button>
     <button class="chat-backdrop" type="button" aria-label="Close quote chat"></button>
