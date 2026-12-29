@@ -40,7 +40,7 @@ test('creates readable New Year photo posters with safely escaped details', () =
   assert.match(midnight, /data:image\/png;base64,christmas-background/);
   assert.match(midnight, /font-face/);
   assert.match(midnight, /width="64" height="64"/);
-  assert.match(midnight, /Sponsored by Onchari Group Cooperations/);
+  assert.match(midnight, /<text x="40" y="1310" text-anchor="start"[^>]*>Sponsored by Onchari Group Cooperations<\/text>/);
   assert.doesNotMatch(midnight, /rx="16" fill=/);
   assert.doesNotMatch(midnight, /Christmas|Merry/);
   assert.match(ivory, /Happy New Year/);
@@ -89,7 +89,7 @@ test('makes one portrait photo a wider, closer focal image', () => {
   assert.ok(Number(frame[3]) >= 490);
   assert.ok(Number(frame[3]) / Number(frame[4]) >= 0.85);
   assert.match(poster, /preserveAspectRatio="xMidYMid slice"/);
-  assert.match(poster, /Sponsored by Onchari Group Cooperations/);
+  assert.match(poster, /<text x="40" y="1310" text-anchor="start"[^>]*>Sponsored by Onchari Group Cooperations<\/text>/);
 });
 
 test('creates a New Year fallback poster for older gifts without photos', () => {
@@ -103,6 +103,7 @@ test('creates a New Year fallback poster for older gifts without photos', () => 
   assert.match(poster, /A NOTE FOR/);
   assert.match(poster, />2027</);
   assert.match(poster, /data:image\/png;base64,christmas-background/);
+  assert.match(poster, /<text x="40" y="1310" text-anchor="start"[^>]*>Sponsored by Onchari Group Cooperations<\/text>/);
   assert.doesNotMatch(poster, /Christmas|Merry/);
 });
 
