@@ -18,7 +18,8 @@ test('creates polished New Year photo posters in both palettes with safely escap
     photos: ['data:image/jpeg;base64,family-photo'],
     photoDimensions: [{ width: 900, height: 1200 }],
     template: 'evergreen',
-    logoDataUrl: 'data:image/png;base64,logo'
+    logoDataUrl: 'data:image/png;base64,logo',
+    backgroundImageDataUrl: 'data:image/png;base64,christmas-background'
   };
   const midnight = createNewYearMemoryPosterSvg(posterOptions);
   const ivory = createNewYearMemoryPosterSvg({ ...posterOptions, template: 'scrapbook' });
@@ -28,16 +29,23 @@ test('creates polished New Year photo posters in both palettes with safely escap
   assert.match(midnight, /A &lt;Friend&gt;/);
   assert.match(midnight, /WITH LOVE, A &amp; B/);
   assert.match(midnight, /data:image\/jpeg;base64,family-photo/);
+  assert.match(midnight, /data:image\/png;base64,christmas-background/);
   assert.match(midnight, /photo-clip-0/);
   assert.doesNotMatch(midnight, /Christmas|Merry/);
   assert.notEqual(midnight, ivory);
 });
 
 test('creates a New Year fallback poster for older gifts without photos', () => {
-  const poster = createNewYearPosterSvg('Sam', 2027, 'data:image/png;base64,logo');
+  const poster = createNewYearPosterSvg(
+    'Sam',
+    2027,
+    'data:image/png;base64,logo',
+    'data:image/png;base64,christmas-background'
+  );
   assert.match(poster, /Happy New Year/);
   assert.match(poster, /A NOTE FOR/);
   assert.match(poster, />2027</);
+  assert.match(poster, /data:image\/png;base64,christmas-background/);
   assert.doesNotMatch(poster, /Christmas|Merry/);
 });
 
@@ -55,5 +63,9 @@ test('rejects invalid poster details, layouts, and photo counts', () => {
   assert.throws(() => createNewYearMemoryPosterSvg({
     ...posterOptions,
     photos: Array(7).fill('data:image/jpeg;base64,photo')
+  }), RangeError);
+  assert.throws(() => createNewYearMemoryPosterSvg({
+    ...posterOptions,
+    backgroundImageDataUrl: 'data:image/jpeg;base64,not-a-png'
   }), RangeError);
 });

@@ -1,4 +1,5 @@
 import christmasLogoDataUrl from './assets/logo/logo-sil-160.png?inline';
+import christmasMemoryBackgroundUrl from './assets/christmas-memory-background.png?url';
 import {
   chooseChristmasTemplate,
   getNewYearGreetingYear,
@@ -47,6 +48,7 @@ let currentGift = null;
 let posterUrl = '';
 let downloadReturnPending = params.get('download') === '1';
 let previewUrls = [];
+let newYearBackgroundDataUrlPromise;
 
 const setStatus = (element, message, isError = false) => {
   element.textContent = message;
@@ -80,6 +82,18 @@ const readPhotoDimensions = (dataUrl) => new Promise((resolve, reject) => {
   image.onerror = () => reject(new Error('A family photo could not be measured for the poster.'));
   image.src = dataUrl;
 });
+
+const loadNewYearBackground = () => {
+  if (!newYearBackgroundDataUrlPromise) {
+    newYearBackgroundDataUrlPromise = fetch(christmasMemoryBackgroundUrl)
+      .then((response) => {
+        if (!response.ok) throw new Error('The New Year poster background could not be loaded.');
+        return response.blob();
+      })
+      .then(readBlobAsDataUrl);
+  }
+  return newYearBackgroundDataUrlPromise;
+};
 
 const removeUploadedPhotos = async (paths) => {
   if (!paths.length) return null;
@@ -149,6 +163,7 @@ const renderGift = async (gift) => {
   const photoDimensions = gift.photo_data_urls?.length
     ? await Promise.all(gift.photo_data_urls.map(readPhotoDimensions))
     : [];
+  const backgroundImageDataUrl = await loadNewYearBackground();
   const svg = gift.photo_data_urls?.length
     ? createNewYearMemoryPosterSvg({
       recipientName: gift.recipient_name,
@@ -158,9 +173,10 @@ const renderGift = async (gift) => {
       photos: gift.photo_data_urls,
       photoDimensions,
       template: gift.template_id,
-      logoDataUrl: christmasLogoDataUrl
+      logoDataUrl: christmasLogoDataUrl,
+      backgroundImageDataUrl
     })
-    : createNewYearPosterSvg(gift.recipient_name, year, christmasLogoDataUrl);
+    : createNewYearPosterSvg(gift.recipient_name, year, christmasLogoDataUrl, backgroundImageDataUrl);
   if (posterUrl) URL.revokeObjectURL(posterUrl);
   posterUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   posterImage.src = posterUrl;
