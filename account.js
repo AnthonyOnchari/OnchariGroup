@@ -22,8 +22,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const siteHeader = document.querySelector('.site-header');
   const headerActions = siteHeader.querySelector('.nav-actions');
   const mobileToggle = headerActions.querySelector('.mobile-toggle');
-  const toolbarIdentity = accountToolbar.querySelector('.account-toolbar-identity');
-  const toolbarActions = accountToolbar.querySelector('.account-dashboard-actions');
   let session = null;
   let activeBooking = null;
   let messageChannel = null;
@@ -32,7 +30,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const moveAccountToolbar = (dock) => {
     if (dock === toolbarDocked) return;
-    const startRects = [toolbarIdentity, toolbarActions].map((element) => element.getBoundingClientRect());
     if (dock) {
       accountToolbarSlot.style.height = `${accountToolbar.getBoundingClientRect().height}px`;
       headerActions.insertBefore(accountToolbar, mobileToggle);
@@ -45,45 +42,6 @@ document.addEventListener('DOMContentLoaded', () => {
       accountToolbarSlot.style.height = '';
     }
     toolbarDocked = dock;
-
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    [toolbarIdentity, toolbarActions].forEach((element, index) => {
-      const start = startRects[index];
-      const end = element.getBoundingClientRect();
-      const scaleX = start.width && end.width ? start.width / end.width : 1;
-      const scaleY = start.height && end.height ? start.height / end.height : 1;
-      const x = start.left - end.left;
-      const y = start.top - end.top;
-      element.animate([
-        {
-          transform: `translate(${x}px, ${y}px) scale(${scaleX}, ${scaleY})`,
-          transformOrigin: 'top left',
-          opacity: 0.72,
-          offset: 0
-        },
-        {
-          transform: `translate(${x * 0.52}px, ${y * 0.52 - (dock ? 12 : -12)}px) scale(1.015)`,
-          transformOrigin: 'top left',
-          opacity: 0.94,
-          offset: 0.52
-        },
-        {
-          transform: `translate(${x * 0.04}px, ${y * 0.04}px) scale(1.035)`,
-          transformOrigin: 'top left',
-          opacity: 1,
-          offset: 0.82
-        },
-        {
-          transform: 'translate(0, 0) scale(1)',
-          transformOrigin: 'top left',
-          opacity: 1,
-          offset: 1
-        }
-      ], {
-        duration: dock ? 720 : 520,
-        easing: 'cubic-bezier(0.4, 0, 0.2, 1)'
-      });
-    });
   };
 
   window.addEventListener('scroll', () => {
@@ -471,7 +429,7 @@ document.addEventListener('DOMContentLoaded', () => {
     toolbarFlag.textContent = countryFlag(profile?.country);
     toolbarFlag.title = countryName(profile?.country);
     document.getElementById('account-toolbar-verified').hidden = !profile?.phone;
-    staffLink.hidden = profile?.role !== 'staff';
+    staffLink.hidden = !['staff', 'owner'].includes(profile?.role);
 
     const complete = Boolean(profileCountry && (profile?.display_name || user.user_metadata?.full_name));
     const hasPhoneNumber = Boolean(profile?.phone?.trim());

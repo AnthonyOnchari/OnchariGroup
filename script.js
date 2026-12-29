@@ -30,22 +30,6 @@ const loadGalleryPhotos = (gallery) => {
   });
 };
 
-const revealHomeAfterImagesLoad = () => {
-  const images = [...document.querySelectorAll('main img')];
-  images.forEach((image) => { image.loading = 'eager'; });
-  const imageLoads = Promise.all(images.map((image) => {
-    if (image.complete) return Promise.resolve();
-    return new Promise((resolve) => {
-      image.addEventListener('load', resolve, { once: true });
-      image.addEventListener('error', resolve, { once: true });
-    });
-  }));
-  const fallback = new Promise((resolve) => window.setTimeout(resolve, 10000));
-  return Promise.race([imageLoads, fallback]).then(() => {
-    document.documentElement.classList.remove('home-images-loading');
-  });
-};
-
 document.addEventListener('DOMContentLoaded', () => {
   const body = document.body;
   const page = body.dataset.page;
@@ -55,8 +39,6 @@ document.addEventListener('DOMContentLoaded', () => {
   if (newYearGeneratorButton && isNewYearGeneratorButtonActive()) {
     newYearGeneratorButton.hidden = false;
   }
-  if (page === 'home') revealHomeAfterImagesLoad();
-
   const navLinks = document.querySelectorAll('.nav-links a, .mobile-menu a');
   navLinks.forEach((link) => {
     const target = link.getAttribute('href');
@@ -1589,7 +1571,20 @@ const showWelcomeModal = async () => {
   }
   sessionStorage.removeItem('og-after-signin');
   const fullName = user.user_metadata?.full_name || user.user_metadata?.name || '';
-  const { modal } = openAuthModal(`<h2 class="auth-welcome-title"></h2><p>We’re taking you to your profile next. Add your phone number there so we can reach you about your projects.</p><div class="auth-modal-actions"><a class="button" href="account.html#profile-card">Continue to profile</a></div>`);
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (profileError) console.error('Could not verify access for the signed-in profile.', profileError);
+  const hasAdminAccess = !profileError && ['staff', 'owner'].includes(profile?.role);
+  const welcomeCopy = hasAdminAccess
+    ? 'Your account has admin access. Open the workspace to manage Onchari Group.'
+    : 'We’re taking you to your profile next. Add your phone number there so we can reach you about your projects.';
+  const welcomeLink = hasAdminAccess
+    ? '<a class="button" href="admin.html">Open admin workspace</a>'
+    : '<a class="button" href="account.html#profile-card">Continue to profile</a>';
+  const { modal } = openAuthModal(`<h2 class="auth-welcome-title"></h2><p>${welcomeCopy}</p><div class="auth-modal-actions">${welcomeLink}</div>`);
   modal.querySelector('.auth-welcome-title').textContent = `Hello, ${fullName.split(' ')[0] || 'there'}!`;
 };
 
