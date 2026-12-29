@@ -8,6 +8,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const dashboard = document.getElementById('account-dashboard');
   const authStatus = document.getElementById('account-auth-status');
   const dashboardStatus = document.getElementById('account-dashboard-status');
+  const profilePhoneInput = document.getElementById('profile-phone');
+  const phoneSetupRequested = window.location.hash === '#profile-card';
+  let phoneSetupFocusPending = phoneSetupRequested;
   const bookingsContainer = document.getElementById('account-bookings');
   const conversation = document.getElementById('account-conversation');
   const conversationMessages = document.getElementById('conversation-messages');
@@ -415,6 +418,7 @@ document.addEventListener('DOMContentLoaded', () => {
     session = currentSession;
     const signedIn = Boolean(session?.user);
     authPanel.hidden = signedIn;
+    document.body.classList.toggle('account-auth-active', !signedIn);
     dashboard.hidden = !signedIn;
     if (!signedIn) {
       if (messageChannel) await supabase.removeChannel(messageChannel);
@@ -453,7 +457,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const shownName = profile?.display_name || user.user_metadata?.full_name || user.email || 'there';
     document.getElementById('profile-name').value = profile?.display_name || user.user_metadata?.full_name || '';
     document.getElementById('profile-username').value = profile?.username || '';
-    document.getElementById('profile-phone').value = profile?.phone || '';
+    profilePhoneInput.value = profile?.phone || '';
     document.getElementById('profile-email').value = user.email || '';
     const shownAvatar = profileImageUrl(profile?.avatar_path) || user.user_metadata?.avatar_url || initialsAvatar(shownName);
     document.getElementById('profile-avatar').src = shownAvatar;
@@ -470,6 +474,8 @@ document.addEventListener('DOMContentLoaded', () => {
     staffLink.hidden = profile?.role !== 'staff';
 
     const complete = Boolean(profileCountry && (profile?.display_name || user.user_metadata?.full_name));
+    const hasPhoneNumber = Boolean(profile?.phone?.trim());
+    const needsPhoneNumber = phoneSetupRequested && !hasPhoneNumber;
     document.getElementById('summary-avatar').src = document.getElementById('profile-avatar').src;
     const coverImage = document.getElementById('summary-cover-image');
     const coverImageUrl = profileImageUrl(profile?.cover_path);
@@ -493,10 +499,28 @@ document.addEventListener('DOMContentLoaded', () => {
       countryName(profileCountry)
     ].filter(Boolean).join(' · ') || 'Onchari Group member';
     document.getElementById('summary-role').hidden = profile?.role !== 'staff';
-    editingProfile = editingProfile && complete;
+    editingProfile = (editingProfile && complete) || needsPhoneNumber;
+    profilePhoneInput.required = needsPhoneNumber;
+    if (needsPhoneNumber) {
+      setStatus(
+        document.getElementById('profile-status'),
+        profileCountry
+          ? 'Add your phone number to finish setting up your profile.'
+          : 'Add your phone number and choose your country to finish setting up your profile.'
+      );
+    }
     document.getElementById('profile-summary').hidden = !complete || editingProfile;
     document.getElementById('profile-card').hidden = complete && !editingProfile;
     if (run !== renderRun) return;
+    if (needsPhoneNumber && phoneSetupFocusPending) {
+      phoneSetupFocusPending = false;
+      window.requestAnimationFrame(() => {
+        document.getElementById('profile-card').scrollIntoView({
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+          block: 'start'
+        });
+      });
+    }
     await Promise.all([renderBookings(), renderSaved(), renderChristmasGifts()]);
   };
 
@@ -515,6 +539,9 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     setStatus(status, 'Profile saved.');
+    if (phoneSetupRequested) {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    }
     editingProfile = false;
     await renderSession(session);
   });

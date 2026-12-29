@@ -72,6 +72,23 @@ test('makes the first of three whole photos the large framed image', () => {
   assert.equal((poster.match(/preserveAspectRatio="xMidYMid meet"/g) || []).length, 3);
 });
 
+test('makes one portrait photo a wider, closer focal image', () => {
+  const poster = createNewYearMemoryPosterSvg({
+    recipientName: 'Jane',
+    senderName: 'M100',
+    message: 'Wishing you a bright New Year.',
+    photos: ['data:image/jpeg;base64,portrait-photo'],
+    photoDimensions: [{ width: 900, height: 1600 }],
+    template: 'evergreen'
+  });
+  const frame = poster.match(/<g class="photo-collage-layer">\s*<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/);
+
+  assert.ok(frame);
+  assert.ok(Number(frame[3]) >= 490);
+  assert.ok(Number(frame[3]) / Number(frame[4]) >= 0.85);
+  assert.match(poster, /preserveAspectRatio="xMidYMid slice"/);
+});
+
 test('creates a New Year fallback poster for older gifts without photos', () => {
   const poster = createNewYearPosterSvg(
     'Sam',

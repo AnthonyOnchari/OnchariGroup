@@ -471,6 +471,32 @@ document.addEventListener('DOMContentLoaded', () => {
   let lastTopic = 'Onchari Group';
   let lastDestination = '';
 
+  const chatVisualViewport = window.visualViewport;
+  const updateChatViewport = () => {
+    if (!chatVisualViewport) return;
+    const composerFocused = document.activeElement === chatInput || document.activeElement === supportMessageInput;
+    const keyboardInset = Math.max(0, window.innerHeight - chatVisualViewport.offsetTop - chatVisualViewport.height);
+    const keyboardOpen = window.matchMedia('(max-width: 640px)').matches
+      && chatPanel.classList.contains('is-open')
+      && composerFocused
+      && keyboardInset > 100;
+    chatWidget.style.setProperty('--chat-visible-height', `${chatVisualViewport.height}px`);
+    chatWidget.style.setProperty('--chat-keyboard-inset', `${keyboardOpen ? keyboardInset : 0}px`);
+    document.body.classList.toggle('chat-keyboard-open', keyboardOpen);
+    if (keyboardOpen) {
+      const activeMessages = activeChatView === 'assistant' ? chatMessages : supportHistory;
+      activeMessages.scrollTop = activeMessages.scrollHeight;
+    }
+  };
+  if (chatVisualViewport) {
+    chatVisualViewport.addEventListener('resize', updateChatViewport);
+    chatVisualViewport.addEventListener('scroll', updateChatViewport);
+    [chatInput, supportMessageInput].forEach((input) => {
+      input.addEventListener('focus', updateChatViewport);
+      input.addEventListener('blur', () => window.setTimeout(updateChatViewport, 120));
+    });
+  }
+
   const cleanLeadName = (text) => text.trim().replace(/^(i am|i'm|im|my name is|am)\s+/i, '').replace(/[.!?,]+$/, '').trim() || 'there';
   const looksLikeName = (text) => {
     const value = text.toLowerCase().trim();
@@ -1019,6 +1045,7 @@ document.addEventListener('DOMContentLoaded', () => {
     chatLauncher.setAttribute('aria-expanded', 'true');
     document.body.classList.add('chat-open');
     (activeChatView === 'messages' ? supportMessageInput : chatInput).focus();
+    updateChatViewport();
     if (includeWelcome && !chatMessages.children.length) {
       await visitorReady;
       if (visitor) {
@@ -1036,6 +1063,7 @@ document.addEventListener('DOMContentLoaded', () => {
     chatPanel.setAttribute('aria-hidden', 'true');
     chatLauncher.setAttribute('aria-expanded', 'false');
     document.body.classList.remove('chat-open');
+    document.body.classList.remove('chat-keyboard-open');
     document.body.classList.remove('quote-chat-open');
   };
   window.openQuoteChat = async () => {
@@ -1498,9 +1526,8 @@ const showWelcomeModal = async () => {
   }
   sessionStorage.removeItem('og-after-signin');
   const fullName = user.user_metadata?.full_name || user.user_metadata?.name || '';
-  const { modal, close } = openAuthModal(`<h2 class="auth-welcome-title"></h2><p>You’re signed in. We’re glad to have you with us.</p><div class="auth-modal-actions"><a class="button" href="account.html">Go to my account</a><button class="button-ghost auth-continue" type="button">Continue browsing</button></div>`);
+  const { modal } = openAuthModal(`<h2 class="auth-welcome-title"></h2><p>We’re taking you to your profile next. Add your phone number there so we can reach you about your projects.</p><div class="auth-modal-actions"><a class="button" href="account.html#profile-card">Continue to profile</a></div>`);
   modal.querySelector('.auth-welcome-title').textContent = `Hello, ${fullName.split(' ')[0] || 'there'}!`;
-  modal.querySelector('.auth-continue').addEventListener('click', close);
 };
 
 showWelcomeModal();
