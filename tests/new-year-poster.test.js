@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { getNewYearGreetingYear } from '../lib/christmas-poster.js';
+import { createNewYearMemoryPosterSvg, createNewYearPosterSvg } from '../lib/new-year-poster.js';
+
+test('chooses the next New Year in December and the current year in January', () => {
+  assert.equal(getNewYearGreetingYear(new Date('2026-12-29T12:00:00.000Z')), 2027);
+  assert.equal(getNewYearGreetingYear(new Date('2027-01-01T00:00:00.000Z')), 2027);
+  assert.throws(() => getNewYearGreetingYear(new Date('invalid')), RangeError);
+});
+
+test('creates polished New Year photo posters in both palettes with safely escaped details', () => {
+  const posterOptions = {
+    recipientName: 'A <Friend>',
+    senderName: 'A & B',
+    message: 'Wishing you warmth, laughter and a bright New Year.',
+    year: 2027,
+    photos: ['data:image/jpeg;base64,family-photo'],
+    photoDimensions: [{ width: 900, height: 1200 }],
+    template: 'evergreen',
+    logoDataUrl: 'data:image/png;base64,logo'
+  };
+  const midnight = createNewYearMemoryPosterSvg(posterOptions);
+  const ivory = createNewYearMemoryPosterSvg({ ...posterOptions, template: 'scrapbook' });
+
+  assert.match(midnight, /Happy New Year/);
+  assert.match(midnight, />2027</);
+  assert.match(midnight, /A &lt;Friend&gt;/);
+  assert.match(midnight, /WITH LOVE, A &amp; B/);
+  assert.match(midnight, /data:image\/jpeg;base64,family-photo/);
+  assert.match(midnight, /photo-clip-0/);
+  assert.doesNotMatch(midnight, /Christmas|Merry/);
+  assert.notEqual(midnight, ivory);
+});
+
+test('creates a New Year fallback poster for older gifts without photos', () => {
+  const poster = createNewYearPosterSvg('Sam', 2027, 'data:image/png;base64,logo');
+  assert.match(poster, /Happy New Year/);
+  assert.match(poster, /A NOTE FOR/);
+  assert.match(poster, />2027</);
+  assert.doesNotMatch(poster, /Christmas|Merry/);
+});
+
+test('rejects invalid poster details, layouts, and photo counts', () => {
+  const posterOptions = {
+    recipientName: 'Amina',
+    senderName: 'Anthony',
+    message: 'Happy New Year!',
+    photos: ['data:image/jpeg;base64,photo'],
+    template: 'evergreen'
+  };
+  assert.throws(() => createNewYearMemoryPosterSvg({ ...posterOptions, recipientName: ' ' }), RangeError);
+  assert.throws(() => createNewYearMemoryPosterSvg({ ...posterOptions, year: 1999 }), RangeError);
+  assert.throws(() => createNewYearMemoryPosterSvg({ ...posterOptions, template: 'christmas' }), RangeError);
+  assert.throws(() => createNewYearMemoryPosterSvg({
+    ...posterOptions,
+    photos: Array(7).fill('data:image/jpeg;base64,photo')
+  }), RangeError);
+});

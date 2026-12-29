@@ -112,7 +112,7 @@ html.home-images-loading .home-image-loader {
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(57, 14, 21, 0.56);
+  background: rgba(7, 16, 33, 0.62);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
@@ -128,10 +128,10 @@ body.christmas-greeting-open > :not(.christmas-greeting-backdrop) {
   width: min(390px, 100%);
   padding: 32px 26px 26px;
   overflow: hidden;
-  border: 1px solid #ead8d1;
+  border: 1px solid #d6c391;
   border-radius: 14px;
   background: #fffaf7;
-  box-shadow: 0 18px 48px rgba(36, 8, 14, 0.3);
+  box-shadow: 0 18px 48px rgba(2, 8, 20, 0.38);
   color: var(--ink);
   text-align: center;
 }
@@ -143,20 +143,20 @@ body.christmas-greeting-open > :not(.christmas-greeting-backdrop) {
   margin: 20px auto 10px;
   place-items: center;
   border-radius: 50%;
-  border: 1px solid #e5c7be;
-  background: #f8e9e4;
-  color: #8f1d2a;
+  border: 1px solid #d6c391;
+  background: #f5eedb;
+  color: #172946;
   cursor: pointer;
   transition: background-color 160ms ease, transform 160ms ease;
 }
 
 .christmas-greeting-profile-button:hover {
   transform: translateY(-2px);
-  background: #f3d9d2;
+  background: #ece0bd;
 }
 
 .christmas-greeting-profile-button:focus-visible {
-  outline: 3px solid #8f1d2a;
+  outline: 3px solid #b58a4a;
   outline-offset: 3px;
 }
 
@@ -179,14 +179,14 @@ body.christmas-greeting-open > :not(.christmas-greeting-backdrop) {
 .christmas-greeting-hint {
   display: block;
   margin-top: 2px;
-  color: #8f1d2a;
+  color: #8a682e;
   font-size: 0.84rem;
   font-weight: 600;
 }
 
 .christmas-greeting h2 {
   margin: 0 24px 10px;
-  color: #8f1d2a;
+  color: #172946;
   font-size: 1.35rem;
   line-height: 1.2;
 }
@@ -208,8 +208,8 @@ body.christmas-greeting-open > :not(.christmas-greeting-backdrop) {
   place-items: center;
   border: 0;
   border-radius: 50%;
-  background: rgba(141, 29, 42, 0.08);
-  color: #8f1d2a;
+  background: rgba(23, 41, 70, 0.08);
+  color: #172946;
   cursor: pointer;
   font-size: 1.3rem;
   line-height: 1;
@@ -7518,9 +7518,9 @@ body[data-page="admin"] .assistant-quality-note {
   overflow: hidden;
   padding: clamp(38px, 7vw, 76px) 20px 72px;
   background:
-    radial-gradient(ellipse at 74% 12%, rgba(231, 183, 99, 0.2), transparent 32%),
-    radial-gradient(ellipse at 10% 75%, rgba(35, 101, 69, 0.33), transparent 40%),
-    linear-gradient(135deg, #3e101f, #74192b 58%, #4a1523);
+    radial-gradient(ellipse at 74% 12%, rgba(215, 183, 101, 0.2), transparent 32%),
+    radial-gradient(ellipse at 10% 75%, rgba(87, 123, 151, 0.22), transparent 40%),
+    linear-gradient(135deg, #091326, #182945 58%, #201b31);
 }
 
 .christmas-page-intro {
@@ -7552,9 +7552,9 @@ body[data-page="admin"] .assistant-quality-note {
   max-width: 720px;
   margin: 15px 0 16px;
   color: #fff8eb;
-  font-family: "Segoe Script", "Brush Script MT", cursive;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(2.7rem, 6vw, 5rem);
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: -0.055em;
   line-height: 1.03;
 }
@@ -7585,7 +7585,7 @@ body[data-page="admin"] .assistant-quality-note {
   padding: 32px 22px;
   border: 1px solid #b99b62;
   border-radius: 3px;
-  background: #213e36;
+  background: #0c1930;
   box-shadow: 8px 10px 0 rgba(6, 17, 14, 0.34), 0 22px 42px rgba(6, 17, 14, 0.24);
   color: #284337;
   text-align: center;
@@ -7615,7 +7615,7 @@ body[data-page="admin"] .assistant-quality-note {
 
 .christmas-hero-art strong {
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.9rem;
+  font-size: 1.72rem;
   font-weight: 500;
   line-height: 1.12;
 }
@@ -7649,7 +7649,7 @@ body[data-page="admin"] .assistant-quality-note {
 .christmas-poster-copy h2 {
   margin: 0;
   color: #551a2a;
-  font-family: "Segoe Script", "Brush Script MT", cursive;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(1.45rem, 3vw, 2rem);
   font-weight: 600;
   line-height: 1.2;
@@ -7796,7 +7796,7 @@ body[data-page="admin"] .assistant-quality-note {
   max-height: 72vh;
   border: 1px solid rgba(244, 215, 164, 0.8);
   border-radius: 12px;
-  background: #751b29;
+  background: #101b31;
   box-shadow: 0 24px 70px rgba(10, 2, 6, 0.38);
 }
 
@@ -7855,7 +7855,7 @@ body[data-page="admin"] .assistant-quality-note {
   justify-content: center;
   gap: 8px 14px;
   padding: 20px;
-  background: #32101c;
+  background: #091326;
   color: rgba(255, 248, 235, 0.72);
   font-size: 0.78rem;
 }

@@ -1,12 +1,11 @@
 import christmasLogoDataUrl from './assets/logo/logo-sil-160.png?inline';
-import christmasMemoryBackgroundUrl from './assets/christmas-memory-background.png?url';
 import {
   chooseChristmasTemplate,
-  createChristmasMemoryPosterSvg,
-  createChristmasPosterSvg,
+  getNewYearGreetingYear,
   normalizeChristmasMessage,
   normalizeChristmasRecipient
 } from './lib/christmas-poster.js';
+import { createNewYearMemoryPosterSvg, createNewYearPosterSvg } from './lib/new-year-poster.js';
 import { sanitizeRasterImage } from './lib/image-upload.js';
 import { supabase, supabaseConfigured } from './supabase-client.js';
 
@@ -35,7 +34,7 @@ const params = new URLSearchParams(window.location.search);
 const giftId = params.get('gift');
 const createIntent = params.get('create') === '1';
 const christmasIntro = document.getElementById('christmas-page-intro');
-const christmasIntroSeenKey = 'og-christmas-intro-seen';
+const christmasIntroSeenKey = 'og-new-year-intro-seen-2027';
 const memoryBucket = 'christmas-memories';
 const maxPhotoCount = 6;
 const maxOriginalPhotoSize = 15 * 1024 * 1024;
@@ -48,7 +47,6 @@ let currentGift = null;
 let posterUrl = '';
 let downloadReturnPending = params.get('download') === '1';
 let previewUrls = [];
-let christmasBackgroundDataUrlPromise;
 
 const setStatus = (element, message, isError = false) => {
   element.textContent = message;
@@ -82,18 +80,6 @@ const readPhotoDimensions = (dataUrl) => new Promise((resolve, reject) => {
   image.onerror = () => reject(new Error('A family photo could not be measured for the poster.'));
   image.src = dataUrl;
 });
-
-const loadChristmasBackground = () => {
-  if (!christmasBackgroundDataUrlPromise) {
-    christmasBackgroundDataUrlPromise = fetch(christmasMemoryBackgroundUrl)
-      .then((response) => {
-        if (!response.ok) throw new Error('The Christmas poster background could not be loaded.');
-        return response.blob();
-      })
-      .then(readBlobAsDataUrl);
-  }
-  return christmasBackgroundDataUrlPromise;
-};
 
 const removeUploadedPhotos = async (paths) => {
   if (!paths.length) return null;
@@ -156,31 +142,33 @@ const showGiftStatus = (message, isError = false) => {
 const renderGift = async (gift) => {
   christmasIntro.hidden = true;
   currentGift = gift;
-  const year = new Date(gift.created_at).getFullYear();
+  const year = getNewYearGreetingYear(new Date(gift.created_at));
+  const message = gift.message === 'Wishing you a warm Christmas filled with beautiful family memories.'
+    ? 'Wishing you a year filled with warmth, laughter and beautiful family memories.'
+    : gift.message;
   const photoDimensions = gift.photo_data_urls?.length
     ? await Promise.all(gift.photo_data_urls.map(readPhotoDimensions))
     : [];
   const svg = gift.photo_data_urls?.length
-    ? createChristmasMemoryPosterSvg({
+    ? createNewYearMemoryPosterSvg({
       recipientName: gift.recipient_name,
       senderName: gift.sender_name,
-      message: gift.message,
+      message,
       year,
       photos: gift.photo_data_urls,
       photoDimensions,
       template: gift.template_id,
-      backgroundImageDataUrl: await loadChristmasBackground(),
       logoDataUrl: christmasLogoDataUrl
     })
-    : createChristmasPosterSvg(gift.recipient_name, year, christmasLogoDataUrl);
+    : createNewYearPosterSvg(gift.recipient_name, year, christmasLogoDataUrl);
   if (posterUrl) URL.revokeObjectURL(posterUrl);
   posterUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   posterImage.src = posterUrl;
   posterImage.alt = gift.sender_name
-    ? `Christmas memory poster from ${gift.sender_name} for ${gift.recipient_name}`
-    : `Merry Christmas ${gift.recipient_name} poster`;
+    ? `New Year memory poster from ${gift.sender_name} for ${gift.recipient_name}`
+    : `Happy New Year ${gift.recipient_name} poster`;
   posterHeading.textContent = gift.sender_name
-    ? `A Christmas memory from ${gift.sender_name}`
+    ? `A New Year memory from ${gift.sender_name}`
     : 'A little joy, with their name on it.';
   downloadButton.textContent = currentUser ? 'Download poster' : 'Sign in to download';
   posterInstructions.textContent = currentUser
@@ -190,8 +178,8 @@ const renderGift = async (gift) => {
   const shareUrl = new URL('christmas.html', window.location.href);
   shareUrl.searchParams.set('gift', gift.share_id);
   const shareText = gift.sender_name
-    ? `A Christmas memory from ${gift.sender_name} for ${gift.recipient_name}. Open it here: ${shareUrl.href}`
-    : `I made a Christmas surprise just for you! Tap to reveal it: ${shareUrl.href}`;
+    ? `A New Year memory from ${gift.sender_name} for ${gift.recipient_name}. Open it here: ${shareUrl.href}`
+    : `I made a Happy New Year surprise just for you! Tap to reveal it: ${shareUrl.href}`;
   whatsappLink.href = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 
   createForm.hidden = true;
@@ -219,7 +207,7 @@ const loadSharedGift = async () => {
     return;
   }
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(giftId || '')) {
-    showGiftStatus('This Christmas surprise link is not valid.', true);
+    showGiftStatus('This New Year surprise link is not valid.', true);
     return;
   }
   showGiftStatus('Unwrapping your surprise…');
@@ -230,13 +218,13 @@ const loadSharedGift = async () => {
   }
   const gift = data?.[0];
   if (!gift) {
-    showGiftStatus('This Christmas surprise could not be found. Check that the link is complete.', true);
+    showGiftStatus('This New Year surprise could not be found. Check that the link is complete.', true);
     return;
   }
   const photoPaths = gift.photo_paths || [];
   const photoDataUrls = await Promise.all(photoPaths.map(async (path) => {
     if (!memoryPhotoPathPattern.test(path)) {
-      throw new Error('This Christmas card contains an invalid photo reference.');
+      throw new Error('This New Year card contains an invalid photo reference.');
     }
     const { data: photo, error: photoError } = await supabase.storage.from(memoryBucket).download(path);
     if (photoError) throw new Error(`A family photo could not be loaded: ${photoError.message}`);
@@ -297,7 +285,7 @@ createForm.addEventListener('submit', async (event) => {
     return;
   }
   if (!message) {
-    setStatus(createStatus, 'Enter a Christmas message between 1 and 160 characters.', true);
+    setStatus(createStatus, 'Enter a New Year message between 1 and 160 characters.', true);
     messageInput.focus();
     return;
   }
@@ -363,7 +351,7 @@ createForm.addEventListener('submit', async (event) => {
       })
       .select('share_id, recipient_name, sender_name, message, template_id, photo_paths, created_at')
       .single();
-    if (error) throw new Error(`${error.message}. Check that the Christmas memory-card migration has been applied.`);
+    if (error) throw new Error(`${error.message}. Check that the memory-card setup has been applied.`);
     createdGift = { ...data, photo_data_urls: photoDataUrls };
   } catch (error) {
     let cleanupFailed = false;
@@ -425,7 +413,7 @@ downloadButton.addEventListener('click', async () => {
       const downloadUrl = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = downloadUrl;
-      anchor.download = `christmas-surprise-${currentGift.recipient_name.trim().replace(/[^a-z0-9-]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'gift'}.png`;
+      anchor.download = `new-year-surprise-${currentGift.recipient_name.trim().replace(/[^a-z0-9-]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'gift'}.png`;
       anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
     }, 'image/png');
@@ -454,9 +442,9 @@ createAnotherButton.addEventListener('click', () => {
 const initialize = async () => {
   christmasIntro.hidden = true;
   if (giftId) {
-    document.title = 'Your Christmas Surprise | Onchari Group';
-    document.getElementById('christmas-page-title').textContent = 'Someone sent you a Christmas surprise.';
-    document.getElementById('christmas-page-description').textContent = 'A family Christmas memory is waiting for you. Open the poster, then create one for your own memories too.';
+    document.title = 'Your New Year Surprise | Onchari Group';
+    document.getElementById('christmas-page-title').textContent = 'Someone sent you a New Year surprise.';
+    document.getElementById('christmas-page-description').textContent = 'A family New Year memory is waiting for you. Open the poster, then create one for your own memories too.';
   }
   if (!supabaseConfigured) {
     if (giftId) {
@@ -513,5 +501,5 @@ const initialize = async () => {
 };
 
 initialize().catch((error) => {
-  showGiftStatus(error instanceof Error ? error.message : 'Unable to open the Christmas poster page. Please reload and try again.', true);
+  showGiftStatus(error instanceof Error ? error.message : 'Unable to open the New Year poster page. Please reload and try again.', true);
 });

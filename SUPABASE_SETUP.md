@@ -4,13 +4,13 @@
 
 1. Create a Supabase project.
 2. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the project's API settings. The anon/publishable key is intended for browser use with row-level security; never put a service-role key in this site.
-3. Run every SQL file in `supabase/migrations/` in filename order, once each in the Supabase SQL editor. This includes the profile cover-photo field, customer contact-message inbox, Christmas poster history/share permissions, Christmas memory-card uploads, and staff member directory.
+3. Run every SQL file in `supabase/migrations/` in filename order, once each in the Supabase SQL editor. This includes the profile cover-photo field, customer contact-message inbox, seasonal poster history/share permissions, memory-card uploads, and staff member directory.
 4. In Authentication settings, enable Google OAuth and Phone/SMS, configure the Google OAuth client and an SMS provider, then allow the local URLs you use (for example, `http://localhost:5173/**`, `http://localhost:5174/**`, and their `127.0.0.1` equivalents) plus your production site's page URLs as redirect URLs. If Vite selects another port, add that exact origin and port too. In Google Cloud, add your Supabase project's `/auth/v1/callback` URL as an authorized redirect URI. Contact messages use Google's account selector and return to the page where the customer started sign-in.
 5. Run `npm run dev` for local testing and `npm run build` for production output.
 
-## Christmas greeting posters
+## New Year memory posters
 
-The Christmas memory-card creator requires `20261225000000_christmas_gifts.sql` followed by `20261225000002_christmas_memory_cards.sql` (apply all migrations in filename order). The second migration adds the sender name, personal message, randomized layout, and photo paths, plus a public image bucket. Signed-in creators can upload up to six photos; anyone with a card link can view its poster and photos. The poster's download button prompts for sign-in and returns the visitor to the same poster; viewing an image in a browser cannot prevent screenshots or other browser-based saving.
+The New Year memory-card creator uses the existing `20261225000000_christmas_gifts.sql` and `20261225000002_christmas_memory_cards.sql` schema (apply all migrations in filename order). Those migrations add the sender name, personal message, randomized layout, and photo paths, plus a public image bucket. Signed-in creators can upload up to six photos; anyone with a card link can view its poster and photos. The poster's download button prompts for sign-in and returns the visitor to the same poster; viewing an image in a browser cannot prevent screenshots or other browser-based saving.
 
 ## Staff access and document sequence
 

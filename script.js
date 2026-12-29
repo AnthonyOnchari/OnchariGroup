@@ -2,7 +2,7 @@ import chatLogoUrl from "./assets/logo/logo-white-160.png";
 import { supabase, supabaseConfigured } from './supabase-client.js';
 import { getAssistantReply } from './lib/assistant.js';
 import { getChristmasReturnPath } from './lib/christmas-poster.js';
-import { getChristmasGreetingContent, isChristmasGreetingActive, isChristmasHatActive } from './lib/seasonal.js';
+import { getNewYearGreetingContent, isNewYearGreetingActive, isChristmasHatActive } from './lib/seasonal.js';
 
 const assetUrls = import.meta.glob("./assets/*.{jpg,svg,webp}", { eager: true, query: "?url", import: "default" });
 const assetUrl = (name) => assetUrls[`./assets/${name}`] || `assets/${name}`;
@@ -41,17 +41,17 @@ const revealHomeAfterImagesLoad = () => {
   });
 };
 
-const christmasGreetingDismissedKey = 'og-christmas-greeting-dismissed-2026';
+const newYearGreetingDismissedKey = 'og-new-year-greeting-dismissed-2027';
 
-const showChristmasGreeting = async () => {
-  if (!isChristmasGreetingActive()
+const showNewYearGreeting = async () => {
+  if (!isNewYearGreetingActive()
     || ['admin', 'christmas'].includes(document.body.dataset.page)
     || sessionStorage.getItem('og-after-signin')) return;
 
   try {
-    if (localStorage.getItem(christmasGreetingDismissedKey)) return;
+    if (localStorage.getItem(newYearGreetingDismissedKey)) return;
   } catch (error) {
-    console.error('Could not check whether the Christmas greeting was dismissed.', error);
+    console.error('Could not check whether the New Year greeting was dismissed.', error);
   }
 
   let isSignedIn = false;
@@ -59,16 +59,16 @@ const showChristmasGreeting = async () => {
     try {
       const { data, error } = await supabase.auth.getSession();
       if (error) {
-        console.error('Could not check sign-in status for the Christmas greeting.', error);
+        console.error('Could not check sign-in status for the New Year greeting.', error);
         return;
       }
       isSignedIn = Boolean(data.session?.user);
     } catch (error) {
-      console.error('Could not check sign-in status for the Christmas greeting.', error);
+      console.error('Could not check sign-in status for the New Year greeting.', error);
       return;
     }
   }
-  const greetingContent = getChristmasGreetingContent(isSignedIn);
+  const greetingContent = getNewYearGreetingContent(isSignedIn);
 
   const backdrop = document.createElement('div');
   backdrop.className = 'christmas-greeting-backdrop';
@@ -103,15 +103,15 @@ const showChristmasGreeting = async () => {
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'christmas-greeting-close';
-  close.setAttribute('aria-label', 'Close Christmas greeting');
+  close.setAttribute('aria-label', 'Close New Year greeting');
   close.textContent = '×';
   const background = [...document.body.children];
   const previousFocus = document.activeElement;
   const closePopup = () => {
     try {
-      localStorage.setItem(christmasGreetingDismissedKey, '1');
+      localStorage.setItem(newYearGreetingDismissedKey, '1');
     } catch (error) {
-      console.error('Could not save dismissal of the Christmas greeting.', error);
+      console.error('Could not save dismissal of the New Year greeting.', error);
     }
     backdrop.remove();
     document.body.classList.remove('christmas-greeting-open');
@@ -137,7 +137,7 @@ const showChristmasGreeting = async () => {
   profileButton.addEventListener('click', async () => {
     closePopup();
     const signInPrompt = {
-      title: 'Create a Christmas surprise',
+      title: 'Create a New Year surprise',
       message: 'Make a personalized poster and keep it in your account.',
       afterSignIn: 'christmas.html?create=1'
     };
@@ -185,7 +185,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (isChristmasHatActive()) body.classList.add('christmas-logo-hat');
   const pageReady = page === 'home' ? revealHomeAfterImagesLoad() : Promise.resolve();
-  pageReady.then(showChristmasGreeting);
+  pageReady.then(showNewYearGreeting);
 
   const navLinks = document.querySelectorAll('.nav-links a, .mobile-menu a');
   navLinks.forEach((link) => {
