@@ -53,7 +53,7 @@ test('creates a New Year fallback poster for older gifts without photos', () => 
   assert.doesNotMatch(poster, /Christmas|Merry/);
 });
 
-test('layers all six uploaded photos into the borderless collage', () => {
+test('renders all six uploads in the layered borderless collage', () => {
   const photos = Array.from({ length: 6 }, (_, index) => `data:image/jpeg;base64,photo-${index}`);
   const poster = createNewYearMemoryPosterSvg({
     recipientName: 'Sam',
@@ -64,7 +64,7 @@ test('layers all six uploaded photos into the borderless collage', () => {
     template: 'evergreen'
   });
   assert.match(poster, /data:image\/jpeg;base64,photo-5/);
-  assert.equal((poster.match(/class="photo-collage-layer"/g) || []).length, 5);
+  assert.equal((poster.match(/class="photo-collage-layer"/g) || []).length, 6);
 });
 
 test('rejects invalid poster details, layouts, and photo counts', () => {
