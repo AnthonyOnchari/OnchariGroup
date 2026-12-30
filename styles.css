@@ -44,6 +44,54 @@ body {
   line-height: 1.6;
 }
 
+.site-announcement {
+  position: relative;
+  z-index: 51;
+  padding: 10px 16px;
+  background: #0b4f44;
+  color: #fff;
+  text-align: center;
+  font-size: 0.92rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+body.site-maintenance-active {
+  overflow: hidden;
+}
+
+.site-maintenance-overlay {
+  position: fixed;
+  z-index: 100000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(13, 24, 20, 0.94);
+  color: #fff;
+}
+
+.site-maintenance-card {
+  width: min(620px, 100%);
+  padding: clamp(24px, 6vw, 48px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 16px;
+  background: #17231e;
+  text-align: center;
+}
+
+.site-maintenance-card h1 {
+  margin: 0 0 12px;
+  font-size: clamp(1.6rem, 5vw, 2.5rem);
+  line-height: 1.15;
+}
+
+.site-maintenance-card p {
+  margin: 0;
+  color: #d4ded8;
+  overflow-wrap: anywhere;
+}
+
 img {
   max-width: 100%;
   display: block;
@@ -7039,6 +7087,261 @@ body[data-page="admin"] .owner-poster-empty {
 
 body[data-page="admin"] .owner-poster-more {
   margin-top: 16px;
+}
+
+body[data-page="admin"] .admin-owner-controls {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid #e2e9e2;
+  border-radius: 10px;
+  background: #fbfcfb;
+}
+
+body[data-page="admin"] .admin-owner-controls h3,
+body[data-page="admin"] .admin-owner-controls p {
+  margin: 0;
+}
+
+body[data-page="admin"] .admin-owner-form {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e9e2;
+}
+
+body[data-page="admin"] .admin-owner-form label {
+  display: grid;
+  gap: 6px;
+  color: #42584a;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+body[data-page="admin"] .admin-owner-form input,
+body[data-page="admin"] .admin-owner-form select,
+body[data-page="admin"] .admin-owner-form textarea {
+  width: 100%;
+  padding: 10px 11px;
+  border: 1px solid #dbe5dc;
+  border-radius: 8px;
+  background: #fff;
+  color: #24382b;
+  font: inherit;
+  font-size: 0.84rem;
+}
+
+body[data-page="admin"] .admin-owner-form textarea {
+  resize: vertical;
+}
+
+body[data-page="admin"] .admin-delete-member-form {
+  border-top-color: #e8caca;
+}
+
+body[data-page="admin"] .admin-delete-member-form p,
+body[data-page="admin"] .owner-poster-removed {
+  color: #8b4242;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+body[data-page="admin"] .button-danger {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #a53a3a;
+  border-radius: 8px;
+  background: #a53a3a;
+  color: #fff;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+body[data-page="admin"] .button-danger:hover {
+  background: #872c2c;
+}
+
+body[data-page="admin"] .button-danger:disabled,
+body[data-page="admin"] .admin-owner-form button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+body[data-page="admin"] .owner-poster-remove {
+  width: 100%;
+  margin-top: 10px;
+}
+
+body[data-page="admin"] .owner-reports-list,
+body[data-page="admin"] .owner-audit-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+body[data-page="admin"] .owner-audit-section {
+  margin-top: 32px;
+}
+
+body[data-page="admin"] .admin-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+body[data-page="admin"] .owner-report-card,
+body[data-page="admin"] .owner-audit-entry {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+}
+
+body[data-page="admin"] .owner-report-card p,
+body[data-page="admin"] .owner-audit-entry span,
+body[data-page="admin"] .owner-audit-entry time {
+  margin: 0;
+  color: #68796e;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+body[data-page="admin"] .owner-report-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+body[data-page="admin"] .owner-report-heading h3 {
+  margin: 0;
+  color: #20362a;
+  font-size: 1rem;
+}
+
+body[data-page="admin"] .owner-report-status {
+  color: #647366;
+  font-size: 0.75rem;
+  text-transform: capitalize;
+}
+
+body[data-page="admin"] .owner-report-status.is-open {
+  color: #a53a3a;
+  font-weight: 700;
+}
+
+body[data-page="admin"] .owner-report-details {
+  padding: 10px;
+  border-radius: 6px;
+  background: #f5f7f4;
+  white-space: pre-wrap;
+}
+
+body[data-page="admin"] .owner-audit-entry pre {
+  margin: 0;
+  padding: 10px;
+  overflow: auto;
+  border-radius: 6px;
+  background: #f5f7f4;
+  color: #42584a;
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+}
+
+body[data-page="admin"] #owner-site-control-form {
+  margin: 18px 0;
+}
+
+body[data-page="admin"] #owner-site-control-form textarea {
+  width: 100%;
+  min-height: 88px;
+}
+
+body[data-page="admin"] .admin-member-notes {
+  display: grid;
+  gap: 8px;
+}
+
+body[data-page="admin"] .admin-member-note {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 7px;
+  background: #f5f7f4;
+}
+
+body[data-page="admin"] .admin-member-note p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+body[data-page="admin"] .admin-member-note time {
+  color: #728177;
+  font-size: 0.75rem;
+}
+
+body[data-page="admin"] .owner-report-review-form {
+  grid-template-columns: 1fr auto auto;
+  align-items: end;
+}
+
+body[data-page="admin"] .owner-report-review-form label {
+  grid-column: 1 / -1;
+}
+
+.christmas-poster-report {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 248, 235, 0.35);
+  border-radius: 10px;
+  color: rgba(255, 248, 235, 0.94);
+  text-align: left;
+}
+
+.christmas-poster-report summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.christmas-poster-report > p {
+  margin: 10px 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.christmas-poster-report form {
+  display: grid;
+  gap: 9px;
+}
+
+.christmas-poster-report label {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.christmas-poster-report select,
+.christmas-poster-report textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid rgba(255, 248, 235, 0.45);
+  border-radius: 8px;
+  background: rgba(13, 24, 24, 0.38);
+  color: #fff;
+  font: inherit;
+  font-size: 0.84rem;
+}
+
+.christmas-poster-report select option {
+  color: #17231e;
+}
+
+.christmas-poster-report .form-message {
+  margin: 8px 0 0;
+  text-align: left;
 }
 
 body[data-page="admin"] .knowledge-learning-tracker {

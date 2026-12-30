@@ -6,7 +6,7 @@
     <meta name="description" content="Create a personalized New Year memory poster with your photos and send a New Year surprise to someone you love." />
     <meta name="robots" content="noindex, nofollow" />
     <title>Happy New Year | Onchari Group</title>
-    <link rel="stylesheet" href="styles.css?v=christmas-action-spacing-20261230b" />
+    <link rel="stylesheet" href="styles.css?v=christmas-report-moderation-20261231" />
     <link rel="icon" type="image/png" href="assets/logo/Onchari Group Logo white bg (1).png" />
   </head>
   <body data-page="christmas">
@@ -135,6 +135,23 @@
             <button id="christmas-create-another" class="button-ghost" type="button">Create another</button>
           </div>
           <p id="christmas-download-status" class="form-message" role="status" aria-live="polite"></p>
+          <details id="christmas-poster-report" class="christmas-poster-report" hidden>
+            <summary>Report this poster</summary>
+            <p>Report a poster if it is inappropriate or shares a private photo without permission. Reports are reviewed manually.</p>
+            <button id="christmas-report-sign-in" class="button-ghost" type="button" hidden>Sign in to report</button>
+            <form id="christmas-poster-report-form" hidden>
+              <label for="christmas-poster-report-reason">Reason</label>
+              <select id="christmas-poster-report-reason" name="reason" required>
+                <option value="inappropriate">Inappropriate content</option>
+                <option value="privacy">Privacy or photo shared without permission</option>
+                <option value="other">Other concern</option>
+              </select>
+              <label for="christmas-poster-report-details">Details (optional)</label>
+              <textarea id="christmas-poster-report-details" name="details" maxlength="1000" rows="3"></textarea>
+              <button class="button-ghost" type="submit">Send report</button>
+            </form>
+            <p id="christmas-poster-report-status" class="form-message" role="status" aria-live="polite"></p>
+          </details>
           <p class="christmas-create-invitation">Make another card for your family memories.</p>
           <p class="christmas-sponsored-by">Sponsored by <a href="index.html">Onchari Group</a></p>
         </div>

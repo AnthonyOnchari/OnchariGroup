@@ -34,6 +34,55 @@ document.addEventListener('DOMContentLoaded', () => {
   const body = document.body;
   const page = body.dataset.page;
 
+  if (page !== 'admin' && supabaseConfigured) {
+    const applySiteControl = async () => {
+      try {
+        const { data, error } = await supabase.rpc('get_public_site_control');
+        if (error) throw error;
+        const control = Array.isArray(data) ? data[0] : null;
+        if (!control || !['off', 'announcement', 'maintenance'].includes(control.mode)) {
+          throw new Error('The server returned invalid site settings.');
+        }
+        if (control.mode === 'off') return;
+        if (typeof control.message !== 'string' || !control.message.trim()) {
+          throw new Error('The site-control message is missing.');
+        }
+
+        if (control.mode === 'announcement') {
+          const banner = document.createElement('div');
+          banner.className = 'site-announcement';
+          banner.setAttribute('role', 'status');
+          banner.textContent = control.message;
+          body.prepend(banner);
+          return;
+        }
+
+        body.classList.add('site-maintenance-active');
+        for (const element of body.children) element.inert = true;
+        const overlay = document.createElement('div');
+        overlay.className = 'site-maintenance-overlay';
+        overlay.setAttribute('role', 'alertdialog');
+        overlay.setAttribute('aria-modal', 'true');
+        overlay.setAttribute('aria-labelledby', 'site-maintenance-title');
+        const card = document.createElement('section');
+        card.className = 'site-maintenance-card';
+        const heading = document.createElement('h1');
+        heading.id = 'site-maintenance-title';
+        heading.tabIndex = -1;
+        heading.textContent = 'We’ll be back soon';
+        const message = document.createElement('p');
+        message.textContent = control.message;
+        card.append(heading, message);
+        overlay.appendChild(card);
+        body.appendChild(overlay);
+        heading.focus();
+      } catch (error) {
+        console.error('Could not load the site announcement or maintenance notice:', error);
+      }
+    };
+    void applySiteControl();
+  }
+
   if (isChristmasHatActive()) body.classList.add('christmas-logo-hat');
   const newYearGeneratorButton = document.querySelector('[data-new-year-generator]');
   if (newYearGeneratorButton && isNewYearGeneratorButtonActive()) {

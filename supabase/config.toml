@@ -1,0 +1,2 @@
+[functions.admin-member-action]
+verify_jwt = true

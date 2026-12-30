@@ -4,7 +4,7 @@
 
 1. Create a Supabase project.
 2. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the project's API settings. The anon/publishable key is intended for browser use with row-level security; never put a service-role key in this site.
-3. Run every SQL file in `supabase/migrations/` in filename order, once each in the Supabase SQL editor. This includes the profile cover-photo field, customer contact-message inbox, seasonal poster history/share permissions, memory-card uploads, staff member directory, owner knowledge assistant, and owner-only poster gallery.
+3. Run every SQL file in `supabase/migrations/` in filename order, once each in the Supabase SQL editor. This includes the profile cover-photo field, customer contact-message inbox, seasonal poster history/share permissions, memory-card uploads, staff member directory, owner knowledge assistant, owner-only poster gallery, photo-quality storage limit, and owner moderation tools.
 4. In Authentication settings, enable Google OAuth and Phone/SMS, configure the Google OAuth client and an SMS provider, then allow the local URLs you use (for example, `http://localhost:5173/**`, `http://localhost:5174/**`, and their `127.0.0.1` equivalents) plus your production site's page URLs as redirect URLs. If Vite selects another port, add that exact origin and port too. In Google Cloud, add your Supabase project's `/auth/v1/callback` URL as an authorized redirect URI. Contact messages use Google's account selector and return to the page where the customer started sign-in.
 5. Run `npm run dev` for local testing and `npm run build` for production output.
 
@@ -14,7 +14,21 @@ The New Year memory-card creator uses the existing `20261225000000_christmas_gif
 
 The six-photo statement above is the schema's compatibility limit only: the website's current create form accepts up to three photos for a balanced layout. Older cards with up to six photos continue to work.
 
+New memory cards retain source photos up to 2400px and 8 MB using high-quality JPEG encoding. The generated poster is stored and downloaded as a 2160×2700 PNG without re-encoding. Larger photo uploads use more of the project's storage quota.
+
 The admin workspace's **Generated posters** tab is restricted to owner accounts and lists saved posters. Poster images remain publicly viewable by anyone with their share link.
+
+## Owner moderation tools
+
+After applying `20261231000000_owner_member_moderation.sql`, deploy the `admin-member-action` Supabase Edge Function (`supabase functions deploy admin-member-action` after linking the Supabase CLI to this project). The function uses Supabase's server-side environment and service-role credentials; never copy a service-role key into the website or commit it to the repository.
+
+Owners can manually promote or demote staff, add private member notes, revoke all of a member's sign-in sessions, temporarily suspend an account for 24 hours, 7 days, or 30 days, apply a reversible ban until manually restored, and permanently delete a member account. Every status change, role change, and session revocation requires a reason and is recorded in **Reports & history**. Revoking sessions removes them from Supabase Auth; protected site operations stop immediately and the member must sign in again. A suspension or ban also blocks protected database and storage operations, including requests made with an unexpired browser session; a suspended account regains access after its selected expiry. A ban remains in effect until an owner restores access.
+
+Permanent deletion is owner-only, requires typing the member's exact email (or account ID when no email exists) and confirming a warning, restricts the account while cleanup runs, removes related database rows through the existing foreign-key cleanup, and deletes stored files before deleting the account. It cannot be undone. A minimal admin-audit entry is retained without the member's email so owners can see that deletion occurred. Owner accounts cannot be modified or deleted through these controls. If storage cleanup fails, deletion stops, the account remains restricted, and the error is shown so the owner can retry deletion or restore access.
+
+Signed-in visitors can report a shared poster for inappropriate content, a privacy concern, or another reason. Owners review and dismiss reports in **Reports & history**. Removing a poster disables its share page and removes its saved poster and source photo files; if storage cleanup fails, the owner gallery offers a retry.
+
+The owner-only **Site announcement and maintenance** controls can display a message across public pages or show a maintenance screen while keeping `admin.html` available. This is a website-interface control; it does not disable direct API access or make public storage files private. **Export all history (CSV)** downloads the complete admin audit log; handle the file as sensitive operational data.
 
 ## Owner and staff access
 

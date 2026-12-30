@@ -3,6 +3,7 @@ import { supabase, supabaseConfigured } from './supabase-client.js';
 import { getAssistantReply } from './lib/assistant.js';
 import { ASSISTANT_BENCHMARK, createEvaluationReport } from './lib/assistant-evaluation.js';
 import { buildKnowledgeAnswer, getKnowledgeSearchQuery } from './lib/assistant-knowledge.js';
+import { createAdminAuditCsv } from './lib/admin-audit-csv.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   const setupNotice = document.getElementById('admin-setup-notice');
@@ -56,6 +57,17 @@ document.addEventListener('DOMContentLoaded', () => {
   const ownerPosterStatus = document.getElementById('owner-posters-status');
   const ownerPosterGrid = document.getElementById('owner-posters-grid');
   const ownerPosterMoreButton = document.getElementById('load-more-owner-posters');
+  const ownerReportsStatus = document.getElementById('owner-reports-status');
+  const ownerReportsList = document.getElementById('owner-reports-list');
+  const ownerReportsMoreButton = document.getElementById('load-more-owner-reports');
+  const ownerAuditStatus = document.getElementById('owner-audit-status');
+  const ownerAuditList = document.getElementById('owner-audit-list');
+  const ownerAuditMoreButton = document.getElementById('load-more-owner-audit');
+  const ownerAuditExportButton = document.getElementById('export-owner-audit');
+  const ownerSiteControlForm = document.getElementById('owner-site-control-form');
+  const ownerSiteControlMode = document.getElementById('owner-site-control-mode');
+  const ownerSiteControlMessage = document.getElementById('owner-site-control-message');
+  const ownerSiteControlStatus = document.getElementById('owner-site-control-status');
   let session = null;
   let isOwner = false;
   let ownerPosterOffset = 0;
@@ -63,6 +75,10 @@ document.addEventListener('DOMContentLoaded', () => {
   let ownerPosterLoading = false;
   let ownerPosterRequestId = 0;
   const ownerPosterPageSize = 48;
+  let ownerReportOffset = 0;
+  let ownerReportLoading = false;
+  let ownerAuditOffset = 0;
+  let ownerAuditLoading = false;
   let activeBooking = null;
   let bookingRows = [];
   let messageChannel = null;
@@ -204,7 +220,6 @@ document.addEventListener('DOMContentLoaded', () => {
       appendText(knowledgeNoteList, 'p', 'account-empty-note', 'No notes yet. Add one above to give the assistant more verified information.');
       return;
     }
-
     notes.forEach((note) => {
       const card = appendText(knowledgeNoteList, 'article', 'knowledge-note-card', '');
       appendText(card, 'h3', '', note.title);
@@ -342,19 +357,23 @@ document.addEventListener('DOMContentLoaded', () => {
     posters.forEach((poster) => {
       const card = document.createElement('article');
       card.className = 'overview-card owner-poster-card';
-      const posterUrl = supabase.storage.from('christmas-posters').getPublicUrl(poster.poster_path).data.publicUrl;
-      const link = document.createElement('a');
-      link.className = 'owner-poster-image-link';
-      link.href = posterUrl;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.setAttribute('aria-label', `Open poster for ${poster.recipient_name}`);
-      const image = document.createElement('img');
-      image.src = posterUrl;
-      image.alt = `Poster for ${poster.recipient_name}`;
-      image.loading = 'lazy';
-      link.appendChild(image);
-      card.appendChild(link);
+      if (poster.removed_at) {
+        appendText(card, 'p', 'owner-poster-removed', 'Share link disabled. Retry file cleanup if needed.');
+      } else if (poster.poster_path) {
+        const posterUrl = supabase.storage.from('christmas-posters').getPublicUrl(poster.poster_path).data.publicUrl;
+        const link = document.createElement('a');
+        link.className = 'owner-poster-image-link';
+        link.href = posterUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.setAttribute('aria-label', `Open poster for ${poster.recipient_name}`);
+        const image = document.createElement('img');
+        image.src = posterUrl;
+        image.alt = `Poster for ${poster.recipient_name}`;
+        image.loading = 'lazy';
+        link.appendChild(image);
+        card.appendChild(link);
+      }
 
       const caption = document.createElement('div');
       caption.className = 'owner-poster-caption';
@@ -368,6 +387,37 @@ document.addEventListener('DOMContentLoaded', () => {
       }).format(new Date(poster.created_at));
       caption.appendChild(createdAt);
       card.appendChild(caption);
+
+      const removeButton = document.createElement('button');
+      removeButton.type = 'button';
+      removeButton.className = poster.removed_at ? 'button-ghost owner-poster-remove' : 'button-danger owner-poster-remove';
+      removeButton.textContent = poster.removed_at ? 'Retry file cleanup' : 'Remove poster and share link';
+      removeButton.addEventListener('click', async () => {
+        let reason = '';
+        if (!poster.removed_at) {
+          const enteredReason = window.prompt('Why should this poster be removed?');
+          if (enteredReason === null) return;
+          reason = enteredReason.trim();
+          if (!reason) {
+            setOwnerPosterStatus('Enter a reason before removing a poster.', true);
+            return;
+          }
+        }
+        if (!window.confirm(`Remove the poster for ${poster.recipient_name} and disable its share link?`)) return;
+        removeButton.disabled = true;
+        setOwnerPosterStatus(poster.removed_at ? 'Retrying poster file cleanup…' : 'Disabling the share link and removing poster files…');
+        const { data, error } = await supabase.functions.invoke('admin-member-action', {
+          body: { action: 'remove-poster', shareId: poster.share_id, reason }
+        });
+        removeButton.disabled = false;
+        if (error || data?.success !== true) {
+          setOwnerPosterStatus(`Could not finish poster removal: ${error?.message || data?.error || 'The server returned an invalid response.'}`, true);
+          return;
+        }
+        await loadOwnerPosters({ reset: true });
+        await loadOwnerAudit();
+      });
+      card.appendChild(removeButton);
       ownerPosterGrid.appendChild(card);
     });
   };
@@ -382,7 +432,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ownerPosterMoreButton.disabled = true;
     setOwnerPosterStatus('Loading generated posters…');
     try {
-      const { data, error } = await supabase.rpc('owner_list_christmas_posters', {
+      const { data, error } = await supabase.rpc('owner_list_christmas_posters_for_moderation', {
         p_limit: ownerPosterPageSize + 1,
         p_offset: ownerPosterOffset
       });
@@ -422,6 +472,206 @@ document.addEventListener('DOMContentLoaded', () => {
         ownerPosterMoreButton.disabled = false;
       }
     }
+  };
+
+  const setOwnerReportsStatus = (message, isError = false) => {
+    ownerReportsStatus.textContent = message;
+    ownerReportsStatus.classList.toggle('is-error', isError);
+  };
+
+  const renderOwnerReports = (reports) => {
+    reports.forEach((report) => {
+      const card = document.createElement('article');
+      card.className = 'overview-card owner-report-card';
+      const heading = appendText(card, 'div', 'owner-report-heading', '');
+      appendText(heading, 'h3', '', `Report: ${report.reason}`);
+      appendText(heading, 'span', `owner-report-status is-${report.status}`, report.status);
+      appendText(card, 'p', '', `Submitted ${new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(report.created_at))}`);
+      appendText(card, 'p', '', `Poster for ${report.recipient_name || 'unavailable poster'} · reported account ${report.target_user_id || 'deleted'}`);
+      appendText(card, 'p', '', `Reported by ${report.reporter_email || 'deleted account'}`);
+      if (report.details) appendText(card, 'p', 'owner-report-details', report.details);
+      if (report.review_note) appendText(card, 'p', 'owner-report-review-note', `Review note: ${report.review_note}`);
+      if (report.share_id) {
+        const posterLink = document.createElement('a');
+        posterLink.className = 'button-ghost';
+        posterLink.href = `christmas.html?gift=${encodeURIComponent(report.share_id)}`;
+        posterLink.target = '_blank';
+        posterLink.rel = 'noopener noreferrer';
+        posterLink.textContent = 'Open poster link';
+        card.appendChild(posterLink);
+      }
+      if (report.status === 'open') {
+        const form = document.createElement('form');
+        form.className = 'admin-owner-form owner-report-review-form';
+        form.dataset.reportId = report.id;
+        const noteLabel = appendText(form, 'label', '', 'Review note (optional)');
+        const noteInput = document.createElement('textarea');
+        noteInput.name = 'note';
+        noteInput.maxLength = 1000;
+        noteInput.rows = 2;
+        noteLabel.appendChild(noteInput);
+        const reviewButton = document.createElement('button');
+        reviewButton.type = 'submit';
+        reviewButton.name = 'status';
+        reviewButton.value = 'reviewed';
+        reviewButton.className = 'button-ghost';
+        reviewButton.textContent = 'Mark reviewed';
+        form.appendChild(reviewButton);
+        const dismissButton = document.createElement('button');
+        dismissButton.type = 'submit';
+        dismissButton.name = 'status';
+        dismissButton.value = 'dismissed';
+        dismissButton.className = 'button-ghost';
+        dismissButton.textContent = 'Dismiss report';
+        form.appendChild(dismissButton);
+        card.appendChild(form);
+      }
+      ownerReportsList.appendChild(card);
+    });
+  };
+
+  const loadOwnerReports = async ({ append = false } = {}) => {
+    if (!isOwner || ownerReportLoading) return;
+    const offset = append ? ownerReportOffset : 0;
+    if (!append) {
+      ownerReportOffset = 0;
+      ownerReportsList.replaceChildren();
+    }
+    ownerReportLoading = true;
+    ownerReportsMoreButton.disabled = true;
+    setOwnerReportsStatus('Loading poster reports…');
+    const { data, error } = await supabase.rpc('owner_list_christmas_reports', {
+      p_status: 'open',
+      p_limit: 51,
+      p_offset: offset
+    });
+    ownerReportLoading = false;
+    ownerReportsMoreButton.disabled = false;
+    if (error) {
+      setOwnerReportsStatus(`Could not load poster reports: ${error.message}`, true);
+      return;
+    }
+    if (!Array.isArray(data)) {
+      setOwnerReportsStatus('Could not load poster reports: the server returned an invalid response.', true);
+      return;
+    }
+    const page = data.slice(0, 50);
+    renderOwnerReports(page);
+    ownerReportOffset = offset + page.length;
+    ownerReportsMoreButton.hidden = data.length <= 50;
+    setOwnerReportsStatus(page.length
+      ? `Loaded ${ownerReportOffset} open report${ownerReportOffset === 1 ? '' : 's'}.`
+      : 'There are no open poster reports.');
+  };
+
+  const setOwnerAuditStatus = (message, isError = false) => {
+    ownerAuditStatus.textContent = message;
+    ownerAuditStatus.classList.toggle('is-error', isError);
+  };
+
+  const setOwnerSiteControlStatus = (message, isError = false) => {
+    ownerSiteControlStatus.textContent = message;
+    ownerSiteControlStatus.classList.toggle('is-error', isError);
+  };
+
+  const loadOwnerSiteControl = async () => {
+    if (!isOwner) return false;
+    try {
+      const { data, error } = await supabase.rpc('get_public_site_control');
+      if (error) throw new Error(error.message);
+      const control = Array.isArray(data) ? data[0] : null;
+      if (
+        !control ||
+        !['off', 'announcement', 'maintenance'].includes(control.mode) ||
+        typeof control.message !== 'string'
+      ) {
+        throw new Error('The server returned an invalid response.');
+      }
+      ownerSiteControlMode.value = control.mode;
+      ownerSiteControlMessage.value = control.message;
+      setOwnerSiteControlStatus(`Current mode: ${control.mode === 'off' ? 'normal operation' : control.mode}.`);
+      return true;
+    } catch (error) {
+      setOwnerSiteControlStatus(`Could not load site settings: ${error instanceof Error ? error.message : 'Please try again.'}`, true);
+      return false;
+    }
+  };
+
+  const exportOwnerAudit = async () => {
+    if (!isOwner || ownerAuditExportButton.disabled) return;
+    ownerAuditExportButton.disabled = true;
+    setOwnerAuditStatus('Preparing the complete admin history export…');
+    try {
+      const entries = [];
+      for (let offset = 0; ; offset += 100) {
+        const { data, error } = await supabase.rpc('owner_list_admin_audit', {
+          p_limit: 100,
+          p_offset: offset
+        });
+        if (error) throw new Error(error.message);
+        if (!Array.isArray(data)) throw new Error('The server returned an invalid response.');
+        entries.push(...data);
+        if (data.length < 100) break;
+      }
+
+      const blob = new Blob(['\uFEFF', createAdminAuditCsv(entries)], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `onchari-admin-history-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+      setOwnerAuditStatus(`Exported ${entries.length} admin history record${entries.length === 1 ? '' : 's'}.`);
+    } catch (error) {
+      setOwnerAuditStatus(`Could not export admin history: ${error instanceof Error ? error.message : 'Please try again.'}`, true);
+    } finally {
+      ownerAuditExportButton.disabled = false;
+    }
+  };
+
+  const loadOwnerAudit = async ({ append = false } = {}) => {
+    if (!isOwner || ownerAuditLoading) return;
+    const offset = append ? ownerAuditOffset : 0;
+    if (!append) {
+      ownerAuditOffset = 0;
+      ownerAuditList.replaceChildren();
+    }
+    ownerAuditLoading = true;
+    ownerAuditMoreButton.disabled = true;
+    setOwnerAuditStatus('Loading admin activity…');
+    const { data, error } = await supabase.rpc('owner_list_admin_audit', {
+      p_limit: 51,
+      p_offset: offset
+    });
+    ownerAuditLoading = false;
+    ownerAuditMoreButton.disabled = false;
+    if (error) {
+      setOwnerAuditStatus(`Could not load admin activity: ${error.message}`, true);
+      return;
+    }
+    if (!Array.isArray(data)) {
+      setOwnerAuditStatus('Could not load admin activity: the server returned an invalid response.', true);
+      return;
+    }
+    const page = data.slice(0, 50);
+    page.forEach((entry) => {
+      const card = document.createElement('article');
+      card.className = 'overview-card owner-audit-entry';
+      appendText(card, 'strong', '', entry.action);
+      appendText(card, 'span', '', `${entry.actor_email || 'Former owner'} · ${entry.target_user_id || 'no member account'}`);
+      appendText(card, 'time', '', new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(entry.created_at)));
+      if (entry.details && Object.keys(entry.details).length) {
+        const details = document.createElement('pre');
+        details.textContent = JSON.stringify(entry.details, null, 2);
+        card.appendChild(details);
+      }
+      ownerAuditList.appendChild(card);
+    });
+    ownerAuditOffset = offset + page.length;
+    ownerAuditMoreButton.hidden = data.length <= 50;
+    setOwnerAuditStatus(page.length
+      ? `Loaded ${ownerAuditOffset} admin activity record${ownerAuditOffset === 1 ? '' : 's'}.`
+      : 'No admin activity has been recorded yet.');
   };
 
   const appendOwnerAssistantMessage = (text, sender) => {
@@ -931,7 +1181,12 @@ document.addEventListener('DOMContentLoaded', () => {
     isOwner = false;
     document.getElementById('tab-knowledge').hidden = true;
     document.getElementById('tab-posters').hidden = true;
+    document.getElementById('tab-owner-tools').hidden = true;
     resetOwnerPosterGallery();
+    ownerReportsList.replaceChildren();
+    ownerAuditList.replaceChildren();
+    ownerReportOffset = 0;
+    ownerAuditOffset = 0;
     if (!session?.user) {
       renderAccessNotice(
         'Staff sign-in required',
@@ -949,6 +1204,19 @@ document.addEventListener('DOMContentLoaded', () => {
       workspace.hidden = true;
       return;
     }
+    const { data: accountActive, error: accountStatusError } = await supabase.rpc('is_active_account');
+    if (accountStatusError) {
+      renderAccessNotice('Could not verify account status', `Please try again. Details: ${accountStatusError.message}`);
+      accessNotice.hidden = false;
+      workspace.hidden = true;
+      return;
+    }
+    if (accountActive !== true) {
+      renderAccessNotice('Account access is restricted', 'This account is suspended or banned. Contact Onchari Group if you believe this is a mistake.');
+      accessNotice.hidden = false;
+      workspace.hidden = true;
+      return;
+    }
     if (!['staff', 'owner'].includes(profile?.role)) {
       renderAccessNotice(
         'Staff access only',
@@ -961,6 +1229,10 @@ document.addEventListener('DOMContentLoaded', () => {
     isOwner = profile.role === 'owner';
     document.getElementById('tab-knowledge').hidden = !isOwner;
     document.getElementById('tab-posters').hidden = !isOwner;
+    document.getElementById('tab-owner-tools').hidden = !isOwner;
+    if (!isOwner && ['knowledge', 'posters', 'owner-tools'].includes(document.querySelector('.console-tab.is-active')?.dataset.panel)) {
+      showPanel('overview');
+    }
     accessNotice.hidden = true;
     workspace.hidden = false;
     await loadBookings();
@@ -968,7 +1240,13 @@ document.addEventListener('DOMContentLoaded', () => {
     await loadContactInbox(activeContactUserId);
     await loadMembers();
     subscribeContactInbox();
-    if (isOwner) await Promise.all([loadOwnerKnowledge(), loadOwnerPosters()]);
+    if (isOwner) await Promise.all([
+      loadOwnerKnowledge(),
+      loadOwnerPosters(),
+      loadOwnerReports(),
+      loadOwnerAudit(),
+      loadOwnerSiteControl()
+    ]);
   };
 
   const createDocument = (type, amount, dueDate, paymentReference, paymentDate) => insertDocument({ type, amount, dueDate, paymentReference, paymentDate });
@@ -1328,6 +1606,39 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const getMemberName = (member) => member.display_name || member.email?.split('@')[0] || 'New member';
 
+  const loadMemberNotes = async (userId, notesContainer) => {
+    const { data, error } = await supabase.rpc('owner_list_member_notes', { p_user_id: userId });
+    if (activeMemberId !== userId || !notesContainer.isConnected) return;
+    notesContainer.replaceChildren();
+    if (error) {
+      appendText(notesContainer, 'p', 'form-message is-error', `Could not load private notes: ${error.message}`);
+      return;
+    }
+    if (!Array.isArray(data) || !data.length) {
+      appendText(notesContainer, 'p', 'account-empty-note', 'No private notes for this member.');
+      return;
+    }
+    data.forEach((note) => {
+      const item = appendText(notesContainer, 'article', 'admin-member-note', '');
+      appendText(item, 'p', '', note.note);
+      appendText(item, 'time', '', new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(note.created_at)));
+      const deleteButton = appendText(item, 'button', 'button-ghost', 'Delete note');
+      deleteButton.type = 'button';
+      deleteButton.addEventListener('click', async () => {
+        if (!window.confirm('Delete this private note?')) return;
+        deleteButton.disabled = true;
+        const { error: deleteError } = await supabase.rpc('owner_delete_member_note', { p_note_id: note.id });
+        if (deleteError) {
+          deleteButton.disabled = false;
+          setMemberStatus(`Could not delete private note: ${deleteError.message}`, true);
+          return;
+        }
+        await loadMemberNotes(userId, notesContainer);
+        await loadOwnerAudit();
+      });
+    });
+  };
+
   const renderMemberDetail = () => {
     const member = memberRows.find((row) => row.member_id === activeMemberId);
     memberDetail.replaceChildren();
@@ -1341,8 +1652,33 @@ document.addEventListener('DOMContentLoaded', () => {
     appendText(memberDetail, 'h3', '', getMemberName(member));
     if (member.username) appendText(memberDetail, 'p', '', `@${member.username}`);
     appendText(memberDetail, 'p', '', member.email || 'Email address not available');
+    if (!member.email) appendText(memberDetail, 'p', '', `Account ID for deletion confirmation: ${member.member_id}`);
     appendText(memberDetail, 'p', '', member.phone || 'Phone number not available');
     appendText(memberDetail, 'p', '', `Joined ${new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium' }).format(new Date(member.joined_at))}`);
+
+    if (isOwner) {
+      const template = document.getElementById('admin-member-owner-controls-template');
+      const controlsFragment = template.content.cloneNode(true);
+      const controls = controlsFragment.querySelector('.admin-owner-controls');
+      const roleSelect = controls.querySelector('[name="role"]');
+      roleSelect.value = member.role || 'customer';
+      const moderationForm = controls.querySelector('[data-owner-action="moderation"]');
+      const moderationSelect = moderationForm.querySelector('[name="action"]');
+      moderationSelect.value = member.account_status === 'active' ? 'suspend' : 'restore';
+      const durationLabel = controls.querySelector('[data-suspension-duration-label]');
+      durationLabel.hidden = moderationSelect.value !== 'suspend';
+      moderationSelect.addEventListener('change', () => {
+        durationLabel.hidden = moderationSelect.value !== 'suspend';
+      });
+      const statusText = member.account_status === 'suspended' && member.suspended_until
+        ? `${member.account_status} until ${new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(member.suspended_until))}`
+        : member.account_status || 'active';
+      controls.querySelector('[data-member-account-status]').textContent = `Current status: ${statusText}${member.status_reason ? ` · Reason: ${member.status_reason}` : ''}`;
+      const deleteForm = controls.querySelector('[data-owner-action="delete"]');
+      deleteForm.querySelector('[name="confirmEmail"]').placeholder = member.email || member.member_id;
+      memberDetail.appendChild(controlsFragment);
+      loadMemberNotes(member.member_id, memberDetail.querySelector('[data-member-notes]'));
+    }
 
     const actions = document.createElement('div');
     actions.className = 'admin-member-actions';
@@ -1394,6 +1730,10 @@ document.addEventListener('DOMContentLoaded', () => {
       button.className = `admin-booking-button${activeMemberId === member.member_id ? ' is-active' : ''}`;
       appendText(button, 'strong', '', getMemberName(member));
       appendText(button, 'span', '', `${member.email || 'Email unavailable'} · ${member.phone || 'Phone unavailable'}`);
+      if (isOwner) {
+        const access = `${member.role || 'customer'} · ${member.account_status || 'active'}`;
+        appendText(button, 'span', 'booking-status-pill', access);
+      }
       button.addEventListener('click', () => {
         activeMemberId = member.member_id;
         memberMessageInput.value = '';
@@ -1408,7 +1748,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const loadMembers = async (append = false) => {
     const offset = append ? memberOffset : 0;
     setMemberStatus('Loading registered members…');
-    const { data, error } = await supabase.rpc('staff_list_members', {
+    const { data, error } = await supabase.rpc(isOwner ? 'owner_list_member_accounts' : 'staff_list_members', {
       p_search: memberSearchInput.value.trim(),
       p_limit: memberPageSize,
       p_offset: offset
@@ -1420,7 +1760,7 @@ document.addEventListener('DOMContentLoaded', () => {
         renderMemberList();
       }
       document.getElementById('admin-members-load-more').hidden = true;
-      setMemberStatus(`Could not load members: ${error.message}. Check that the staff member directory migration has been applied.`, true);
+      setMemberStatus(`Could not load members: ${error.message}. Check that the required database migrations have been applied.`, true);
       return;
     }
 
@@ -1469,6 +1809,117 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('refresh-members').addEventListener('click', () => loadMembers());
   document.getElementById('admin-members-load-more').addEventListener('click', () => loadMembers(true));
+
+  memberDetail.addEventListener('submit', async (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.dataset.ownerAction) return;
+    event.preventDefault();
+    const member = memberRows.find((row) => row.member_id === activeMemberId);
+    if (!isOwner || !member || !session) {
+      setMemberStatus('Owner access is required for this action.', true);
+      return;
+    }
+
+    const action = form.dataset.ownerAction;
+    const submitButton = form.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    try {
+      if (action === 'role') {
+        const { error } = await supabase.rpc('owner_change_member_role', {
+          p_user_id: member.member_id,
+          p_role: form.elements.role.value,
+          p_reason: form.elements.reason.value.trim()
+        });
+        if (error) throw new Error(error.message);
+        setMemberStatus('Member access role updated.');
+        await loadMembers();
+        await loadOwnerAudit();
+      } else if (action === 'moderation') {
+        const selectedAction = form.elements.action.value;
+        const body = {
+          action: selectedAction,
+          userId: member.member_id,
+          reason: form.elements.reason.value.trim()
+        };
+        if (selectedAction === 'suspend') body.durationHours = Number(form.elements.durationHours.value);
+        const { data, error } = await supabase.functions.invoke('admin-member-action', { body });
+        if (error || data?.success !== true) {
+          throw new Error(error?.message || data?.error || 'The server returned an invalid response.');
+        }
+        setMemberStatus(selectedAction === 'restore' ? 'Account access restored.' : `Account ${selectedAction === 'ban' ? 'banned until manually restored' : 'suspended'}.`);
+        await loadMembers();
+        await loadOwnerAudit();
+      } else if (action === 'sessions') {
+        const reason = form.elements.reason.value.trim();
+        if (!window.confirm(`Sign out ${getMemberName(member)} on all devices? They will need to sign in again.`)) return;
+        const { data, error } = await supabase.rpc('owner_revoke_member_sessions', {
+          p_user_id: member.member_id,
+          p_reason: reason
+        });
+        if (error) throw new Error(error.message);
+        if (!Number.isInteger(data) || data < 0) throw new Error('The server returned an invalid revoked-session count.');
+        setMemberStatus(`${data} active session${data === 1 ? '' : 's'} revoked. The member must sign in again.`);
+        await loadOwnerAudit();
+      } else if (action === 'note') {
+        const { error } = await supabase.rpc('owner_add_member_note', {
+          p_user_id: member.member_id,
+          p_note: form.elements.note.value.trim()
+        });
+        if (error) throw new Error(error.message);
+        form.reset();
+        const notesContainer = memberDetail.querySelector('[data-member-notes]');
+        if (notesContainer) await loadMemberNotes(member.member_id, notesContainer);
+        setMemberStatus('Private note added.');
+        await loadOwnerAudit();
+      } else if (action === 'delete') {
+        const email = form.elements.confirmEmail.value.trim();
+        const expectedConfirmation = member.email || member.member_id;
+        if (!email || email.toLowerCase() !== String(expectedConfirmation).toLowerCase()) {
+          throw new Error('Type the member’s exact email address, or account ID if no email is available, to confirm permanent deletion.');
+        }
+        if (!window.confirm(`Permanently delete this account, including its records and stored files? This cannot be undone.`)) return;
+        const { data, error } = await supabase.functions.invoke('admin-member-action', {
+          body: { action: 'delete-member', userId: member.member_id, confirmEmail: email }
+        });
+        if (error || data?.success !== true) {
+          throw new Error(error?.message || data?.error || 'The server returned an invalid response.');
+        }
+        activeMemberId = null;
+        setMemberStatus(data.auditWarning
+          ? `Account and ${data.removedFiles} stored file(s) deleted. Warning: deletion history could not be finalized: ${data.auditWarning}`
+          : `Account permanently deleted, including ${data.removedFiles} stored file(s).`);
+        await loadMembers();
+        await loadOwnerAudit();
+      }
+    } catch (error) {
+      if (action === 'moderation' || action === 'delete') await loadMembers();
+      setMemberStatus(`Owner action failed: ${error instanceof Error ? error.message : 'Please try again.'}`, true);
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+
+  ownerReportsList.addEventListener('submit', async (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.dataset.reportId) return;
+    event.preventDefault();
+    const status = event.submitter?.value;
+    if (!isOwner || !['reviewed', 'dismissed'].includes(status)) return;
+    const submitButtons = [...form.querySelectorAll('button[type="submit"]')];
+    submitButtons.forEach((button) => { button.disabled = true; });
+    const { error } = await supabase.rpc('owner_review_christmas_report', {
+      p_report_id: form.dataset.reportId,
+      p_status: status,
+      p_note: form.elements.note.value.trim() || null
+    });
+    submitButtons.forEach((button) => { button.disabled = false; });
+    if (error) {
+      setOwnerReportsStatus(`Could not update report: ${error.message}`, true);
+      return;
+    }
+    await loadOwnerReports();
+    await loadOwnerAudit();
+  });
 
   memberMessageForm.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -1523,6 +1974,40 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('refresh-knowledge').addEventListener('click', loadOwnerKnowledge);
   document.getElementById('refresh-owner-posters').addEventListener('click', () => loadOwnerPosters({ reset: true }));
   ownerPosterMoreButton.addEventListener('click', () => loadOwnerPosters());
+  document.getElementById('refresh-owner-reports').addEventListener('click', () => loadOwnerReports());
+  ownerReportsMoreButton.addEventListener('click', () => loadOwnerReports({ append: true }));
+  document.getElementById('refresh-owner-audit').addEventListener('click', () => loadOwnerAudit());
+  ownerAuditMoreButton.addEventListener('click', () => loadOwnerAudit({ append: true }));
+  ownerAuditExportButton.addEventListener('click', exportOwnerAudit);
+  ownerSiteControlForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!isOwner || !session) {
+      setOwnerSiteControlStatus('Owner sign-in is required to change site settings.', true);
+      return;
+    }
+    const mode = ownerSiteControlMode.value;
+    const message = ownerSiteControlMessage.value.trim();
+    if (mode !== 'off' && !message) {
+      setOwnerSiteControlStatus('Enter a message before enabling an announcement or maintenance mode.', true);
+      return;
+    }
+    const submitButton = ownerSiteControlForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    setOwnerSiteControlStatus('Saving site settings…');
+    try {
+      const { error } = await supabase.rpc('owner_update_site_control', {
+        p_mode: mode,
+        p_message: message
+      });
+      if (error) throw new Error(error.message);
+      await loadOwnerSiteControl();
+      await loadOwnerAudit();
+    } catch (error) {
+      setOwnerSiteControlStatus(`Could not save site settings: ${error instanceof Error ? error.message : 'Please try again.'}`, true);
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
   cancelKnowledgeEdit.addEventListener('click', async () => {
     resetKnowledgeNoteForm();
     await loadOwnerKnowledge();

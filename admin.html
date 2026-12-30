@@ -6,7 +6,7 @@
     <title>Admin Workspace | Onchari Group</title>
     <meta name="description" content="Manage Onchari Group members, booking requests, customer messages, invoices and project deliverables." />
     <meta name="robots" content="noindex, nofollow" />
-    <link rel="stylesheet" href="styles.css?v=admin-knowledge-v7-20261229" />
+    <link rel="stylesheet" href="styles.css?v=admin-moderation-v1-20261231" />
     <link rel="icon" type="image/png" href="assets/logo/Onchari Group Logo white bg (1).png" />
   </head>
   <body data-page="admin">
@@ -24,6 +24,7 @@
           <button id="tab-assistant-quality" class="console-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-assistant-quality" tabindex="-1" data-panel="assistant-quality">Assistant quality</button>
           <button id="tab-knowledge" class="console-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-knowledge" tabindex="-1" data-panel="knowledge" hidden>Knowledge desk</button>
           <button id="tab-posters" class="console-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-posters" tabindex="-1" data-panel="posters" hidden>Generated posters</button>
+          <button id="tab-owner-tools" class="console-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-owner-tools" tabindex="-1" data-panel="owner-tools" hidden>Reports &amp; history</button>
           <button id="tab-contact" class="console-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-contact" tabindex="-1" data-panel="contact">Contact inbox <span id="tab-contact-count" class="console-count" hidden></span></button>
         </nav>
         <div class="console-links">
@@ -97,7 +98,6 @@
                     </form>
                   </section>
                 </div>
-
               </section>
             </div>
 
@@ -339,9 +339,125 @@
                 <button id="load-more-owner-posters" class="button-ghost owner-poster-more" type="button" hidden>Load more posters</button>
               </section>
             </div>
+            <div id="panel-owner-tools" class="console-panel" role="tabpanel" aria-labelledby="tab-owner-tools" hidden>
+              <section class="assistant-quality" aria-labelledby="owner-site-control-title">
+                <div class="admin-toolbar">
+                  <div>
+                    <span class="console-eyebrow">Owner only</span>
+                    <h1 id="owner-site-control-title" class="console-title">Site announcement and maintenance</h1>
+                  </div>
+                </div>
+                <p class="assistant-quality-note">An announcement appears across the public website. Maintenance shows a site-wide notice and blocks the public page interface; the admin workspace stays available.</p>
+                <form id="owner-site-control-form" class="admin-owner-form">
+                  <label for="owner-site-control-mode">Site mode
+                    <select id="owner-site-control-mode" name="mode" required>
+                      <option value="off">Normal operation</option>
+                      <option value="announcement">Show announcement</option>
+                      <option value="maintenance">Maintenance notice</option>
+                    </select>
+                  </label>
+                  <label for="owner-site-control-message">Message (up to 1000 characters)
+                    <textarea id="owner-site-control-message" name="message" maxlength="1000" rows="3"></textarea>
+                  </label>
+                  <button class="button-ghost" type="submit">Save site settings</button>
+                </form>
+                <p id="owner-site-control-status" class="form-message" role="status" aria-live="polite"></p>
+              </section>
+              <section class="assistant-quality" aria-labelledby="owner-reports-title">
+                <div class="admin-toolbar">
+                  <div>
+                    <span class="console-eyebrow">Owner only</span>
+                    <h1 id="owner-reports-title" class="console-title">Poster reports</h1>
+                  </div>
+                  <button id="refresh-owner-reports" class="button-ghost" type="button">Refresh reports</button>
+                </div>
+                <p class="assistant-quality-note">Review reports submitted by signed-in visitors about shared posters. Reporters can submit one report per poster.</p>
+                <p id="owner-reports-status" class="form-message" role="status" aria-live="polite"></p>
+                <div id="owner-reports-list" class="owner-reports-list"></div>
+                <button id="load-more-owner-reports" class="button-ghost owner-poster-more" type="button" hidden>Load more reports</button>
+              </section>
+              <section class="assistant-quality owner-audit-section" aria-labelledby="owner-audit-title">
+                <div class="admin-toolbar">
+                  <div>
+                    <span class="console-eyebrow">Owner only</span>
+                    <h2 id="owner-audit-title" class="console-title">Admin activity history</h2>
+                  </div>
+                  <div class="admin-toolbar-actions">
+                    <button id="refresh-owner-audit" class="button-ghost" type="button">Refresh history</button>
+                    <button id="export-owner-audit" class="button-ghost" type="button">Export all history (CSV)</button>
+                  </div>
+                </div>
+                <p class="assistant-quality-note">Manual account, role, note, report, and poster actions are recorded here with their reason where applicable.</p>
+                <p id="owner-audit-status" class="form-message" role="status" aria-live="polite"></p>
+                <div id="owner-audit-list" class="owner-audit-list"></div>
+                <button id="load-more-owner-audit" class="button-ghost owner-poster-more" type="button" hidden>Load more history</button>
+              </section>
+            </div>
           </section>
       </div>
     </main>
+
+    <template id="admin-member-owner-controls-template">
+      <section class="admin-owner-controls" aria-label="Owner account controls">
+        <h3>Owner controls</h3>
+        <p data-member-account-status></p>
+        <form class="admin-owner-form" data-owner-action="role">
+          <label>Account access
+            <select name="role" required>
+              <option value="customer">Customer</option>
+              <option value="staff">Staff</option>
+            </select>
+          </label>
+          <label>Reason for role change
+            <input name="reason" type="text" maxlength="1000" required />
+          </label>
+          <button class="button-ghost" type="submit">Save role</button>
+        </form>
+        <form class="admin-owner-form" data-owner-action="moderation">
+          <label>Action
+            <select name="action" required>
+              <option value="suspend">Temporary suspension</option>
+              <option value="ban">Ban until manually restored</option>
+              <option value="restore">Restore account access</option>
+            </select>
+          </label>
+          <label data-suspension-duration-label>Suspension length
+            <select name="durationHours">
+              <option value="24">24 hours</option>
+              <option value="168">7 days</option>
+              <option value="720">30 days</option>
+            </select>
+          </label>
+          <label>Reason
+            <textarea name="reason" maxlength="1000" rows="2" required></textarea>
+          </label>
+          <button class="button-ghost" type="submit">Apply account action</button>
+        </form>
+        <form class="admin-owner-form" data-owner-action="sessions">
+          <strong>Sign out on all devices</strong>
+          <p>Revoke every current sign-in session. Protected site operations stop immediately; the member must sign in again.</p>
+          <label>Reason
+            <textarea name="reason" maxlength="1000" rows="2" required></textarea>
+          </label>
+          <button class="button-ghost" type="submit">Revoke all sessions</button>
+        </form>
+        <form class="admin-owner-form" data-owner-action="note">
+          <label>Private member note
+            <textarea name="note" maxlength="2000" rows="2" required placeholder="Only owners can see these notes"></textarea>
+          </label>
+          <button class="button-ghost" type="submit">Add private note</button>
+        </form>
+        <div data-member-notes class="admin-member-notes"></div>
+        <form class="admin-owner-form admin-delete-member-form" data-owner-action="delete">
+          <strong>Permanent account deletion</strong>
+          <p>This permanently deletes this account, its database records, and stored files. This cannot be undone.</p>
+          <label>Type the member’s email to confirm (or account ID if no email is available)
+            <input name="confirmEmail" type="text" maxlength="320" autocomplete="off" required />
+          </label>
+          <button class="button-danger" type="submit">Delete account permanently</button>
+        </form>
+      </section>
+    </template>
 
     <script src="script.js" type="module"></script>
     <script src="admin.js" type="module"></script>

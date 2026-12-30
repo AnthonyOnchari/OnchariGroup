@@ -20,10 +20,12 @@ test('validates New Year message length and chooses either saved collage layout'
   assert.equal(chooseChristmasTemplate(() => 0.8), 'evergreen');
 });
 
-test('allows only safe Christmas create and poster-download return paths', () => {
+test('allows only safe Christmas create, poster-download, and report return paths', () => {
   const giftId = 'c3f78e6a-5b58-4df1-8e3f-7c14b6cb9959';
   assert.equal(getChristmasReturnPath('christmas.html?create=1'), '/christmas.html?create=1');
   assert.equal(getChristmasReturnPath(`christmas.html?gift=${giftId}&download=1`), `/christmas.html?gift=${giftId}&download=1`);
+  assert.equal(getChristmasReturnPath(`christmas.html?gift=${giftId}&report=1`), `/christmas.html?gift=${giftId}&report=1`);
   assert.equal(getChristmasReturnPath('https://example.com/'), null);
   assert.equal(getChristmasReturnPath(`christmas.html?gift=${giftId}&next=https://example.com`), null);
+  assert.equal(getChristmasReturnPath(`christmas.html?gift=${giftId}&report=1&next=https://example.com`), null);
 });

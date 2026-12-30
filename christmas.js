@@ -50,6 +50,10 @@ const downloadButton = document.getElementById('christmas-download-button');
 const downloadStatus = document.getElementById('christmas-download-status');
 const whatsappLink = document.getElementById('christmas-whatsapp-link');
 const createAnotherButton = document.getElementById('christmas-create-another');
+const posterReportDetails = document.getElementById('christmas-poster-report');
+const posterReportSignIn = document.getElementById('christmas-report-sign-in');
+const posterReportForm = document.getElementById('christmas-poster-report-form');
+const posterReportStatus = document.getElementById('christmas-poster-report-status');
 const params = new URLSearchParams(window.location.search);
 const giftId = params.get('gift');
 document.body.classList.toggle('christmas-gift-view', Boolean(giftId));
@@ -57,7 +61,7 @@ const memoryBucket = 'christmas-memories';
 const posterBucket = 'christmas-posters';
 const maxPhotoCount = 1;
 const maxOriginalPhotoSize = 15 * 1024 * 1024;
-const maxStoredPhotoSize = 3 * 1024 * 1024;
+const maxStoredPhotoSize = 8 * 1024 * 1024;
 const maxStoredPosterSize = 12 * 1024 * 1024;
 const memoryPhotoPathPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/[1-6]\.jpg$/i;
 const savedPosterPathPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/poster\.png$/i;
@@ -87,6 +91,13 @@ let pageScrollLockY = 0;
 const setStatus = (element, message, isError = false) => {
   element.textContent = message;
   element.classList.toggle('is-error', isError);
+};
+
+const updatePosterReportControls = () => {
+  if (!currentGift) return;
+  posterReportDetails.hidden = false;
+  posterReportForm.hidden = !currentUser;
+  posterReportSignIn.hidden = Boolean(currentUser);
 };
 
 const describePosterProgress = (progress) => {
@@ -733,6 +744,8 @@ const renderGift = async (gift, onProgress = () => {}, savedPosterBlob = null) =
   signInPanel.hidden = true;
   giftState.hidden = true;
   posterResult.hidden = false;
+  updatePosterReportControls();
+  posterReportDetails.open = params.get('report') === '1';
   posterResult.classList.remove('is-revealing');
   requestAnimationFrame(() => posterResult.classList.add('is-revealing'));
   window.scrollTo({ top: posterResult.offsetTop - 30, behavior: 'smooth' });
@@ -900,8 +913,8 @@ createForm.addEventListener('submit', async (event) => {
     photoBlob = await sanitizeRasterImage(photoToPrepare, {
       maxInputBytes: maxOriginalPhotoSize,
       maxOutputBytes: maxStoredPhotoSize,
-      maxDimension: 1200,
-      quality: 0.94
+      maxDimension: 2400,
+      quality: 0.96
     });
     updateCreateProgress({
       step: 1,
@@ -1074,6 +1087,36 @@ downloadButton.addEventListener('click', async () => {
   anchor.click();
 });
 
+posterReportSignIn.addEventListener('click', async () => {
+  if (!currentGift) return;
+  const returnPath = `christmas.html?gift=${encodeURIComponent(currentGift.share_id)}&report=1`;
+  await startGoogleSignIn(returnPath, posterReportStatus, posterReportSignIn);
+});
+
+posterReportForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!currentGift || !currentUser) {
+    setStatus(posterReportStatus, 'Sign in to submit a poster report.', true);
+    return;
+  }
+  const submitButton = posterReportForm.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  setStatus(posterReportStatus, 'Sending your report…');
+  const { error } = await supabase.rpc('submit_christmas_poster_report', {
+    p_share_id: currentGift.share_id,
+    p_reason: posterReportForm.elements.reason.value,
+    p_details: posterReportForm.elements.details.value.trim() || null
+  });
+  submitButton.disabled = false;
+  if (error) {
+    setStatus(posterReportStatus, `Could not submit your report: ${error.message}`, true);
+    return;
+  }
+  posterReportForm.reset();
+  posterReportForm.hidden = true;
+  setStatus(posterReportStatus, 'Your report was sent for manual review.');
+});
+
 createAnotherButton.addEventListener('click', () => {
   if (currentUser) {
     recipientInput.value = '';
@@ -1109,6 +1152,7 @@ const initialize = async () => {
   supabase.auth.onAuthStateChange((_event, session) => {
     authSessionObserved = true;
     currentUser = session?.user || null;
+    updatePosterReportControls();
     if (currentUser && !giftId) {
       senderInput.value = currentUser.user_metadata?.full_name
         || currentUser.user_metadata?.name
