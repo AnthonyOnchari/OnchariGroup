@@ -53,8 +53,16 @@ document.addEventListener('DOMContentLoaded', () => {
   const ownerAssistantForm = document.getElementById('owner-assistant-form');
   const ownerAssistantQuestion = document.getElementById('owner-assistant-question');
   const ownerAssistantTranscript = document.getElementById('owner-assistant-transcript');
+  const ownerPosterStatus = document.getElementById('owner-posters-status');
+  const ownerPosterGrid = document.getElementById('owner-posters-grid');
+  const ownerPosterMoreButton = document.getElementById('load-more-owner-posters');
   let session = null;
   let isOwner = false;
+  let ownerPosterOffset = 0;
+  let ownerPosterLoadedCount = 0;
+  let ownerPosterLoading = false;
+  let ownerPosterRequestId = 0;
+  const ownerPosterPageSize = 48;
   let activeBooking = null;
   let bookingRows = [];
   let messageChannel = null;
@@ -312,6 +320,108 @@ document.addEventListener('DOMContentLoaded', () => {
     renderKnowledgeGaps(gaps);
     setKnowledgeStatus('Knowledge notes and visitor questions are up to date.');
     return true;
+  };
+
+  const setOwnerPosterStatus = (message, isError = false) => {
+    ownerPosterStatus.textContent = message;
+    ownerPosterStatus.classList.toggle('is-error', isError);
+  };
+
+  const resetOwnerPosterGallery = () => {
+    ownerPosterRequestId += 1;
+    ownerPosterLoading = false;
+    ownerPosterOffset = 0;
+    ownerPosterLoadedCount = 0;
+    ownerPosterGrid.replaceChildren();
+    ownerPosterMoreButton.hidden = true;
+    ownerPosterMoreButton.disabled = false;
+    setOwnerPosterStatus('');
+  };
+
+  const renderOwnerPosters = (posters) => {
+    posters.forEach((poster) => {
+      const card = document.createElement('article');
+      card.className = 'overview-card owner-poster-card';
+      const posterUrl = supabase.storage.from('christmas-posters').getPublicUrl(poster.poster_path).data.publicUrl;
+      const link = document.createElement('a');
+      link.className = 'owner-poster-image-link';
+      link.href = posterUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.setAttribute('aria-label', `Open poster for ${poster.recipient_name}`);
+      const image = document.createElement('img');
+      image.src = posterUrl;
+      image.alt = `Poster for ${poster.recipient_name}`;
+      image.loading = 'lazy';
+      link.appendChild(image);
+      card.appendChild(link);
+
+      const caption = document.createElement('div');
+      caption.className = 'owner-poster-caption';
+      appendText(caption, 'h2', '', `For ${poster.recipient_name}`);
+      appendText(caption, 'p', '', `From ${poster.sender_name}`);
+      const createdAt = document.createElement('time');
+      createdAt.dateTime = poster.created_at;
+      createdAt.textContent = new Intl.DateTimeFormat('en-KE', {
+        dateStyle: 'medium',
+        timeStyle: 'short'
+      }).format(new Date(poster.created_at));
+      caption.appendChild(createdAt);
+      card.appendChild(caption);
+      ownerPosterGrid.appendChild(card);
+    });
+  };
+
+  const loadOwnerPosters = async ({ reset = false } = {}) => {
+    if (!isOwner || !session?.user || ownerPosterLoading) return;
+    if (reset) resetOwnerPosterGallery();
+
+    const requestId = ownerPosterRequestId;
+    const requestUserId = session.user.id;
+    ownerPosterLoading = true;
+    ownerPosterMoreButton.disabled = true;
+    setOwnerPosterStatus('Loading generated posters…');
+    try {
+      const { data, error } = await supabase.rpc('owner_list_christmas_posters', {
+        p_limit: ownerPosterPageSize + 1,
+        p_offset: ownerPosterOffset
+      });
+      if (requestId !== ownerPosterRequestId || !isOwner || session?.user.id !== requestUserId) return;
+      if (error) {
+        setOwnerPosterStatus(`Could not load generated posters: ${error.message}`, true);
+        return;
+      }
+      if (!Array.isArray(data)) {
+        setOwnerPosterStatus('Could not load generated posters: the server returned an invalid response.', true);
+        return;
+      }
+
+      const page = data.slice(0, ownerPosterPageSize);
+      renderOwnerPosters(page);
+      ownerPosterOffset += page.length;
+      ownerPosterLoadedCount += page.length;
+      const hasMore = data.length > ownerPosterPageSize;
+      ownerPosterMoreButton.hidden = !hasMore;
+      if (!ownerPosterLoadedCount) {
+        appendText(ownerPosterGrid, 'p', 'owner-poster-empty', 'No saved posters yet.');
+        setOwnerPosterStatus('No generated posters to show.');
+      } else {
+        const loaded = `${ownerPosterLoadedCount} poster${ownerPosterLoadedCount === 1 ? '' : 's'}`;
+        setOwnerPosterStatus(hasMore ? `Loaded ${loaded}.` : `All saved posters loaded (${loaded}).`);
+      }
+    } catch (error) {
+      if (requestId === ownerPosterRequestId && isOwner && session?.user.id === requestUserId) {
+        setOwnerPosterStatus(
+          `Could not load generated posters: ${error instanceof Error ? error.message : 'Please try again.'}`,
+          true
+        );
+      }
+    } finally {
+      if (requestId === ownerPosterRequestId) {
+        ownerPosterLoading = false;
+        ownerPosterMoreButton.disabled = false;
+      }
+    }
   };
 
   const appendOwnerAssistantMessage = (text, sender) => {
@@ -820,6 +930,8 @@ document.addEventListener('DOMContentLoaded', () => {
     session = currentSession;
     isOwner = false;
     document.getElementById('tab-knowledge').hidden = true;
+    document.getElementById('tab-posters').hidden = true;
+    resetOwnerPosterGallery();
     if (!session?.user) {
       renderAccessNotice(
         'Staff sign-in required',
@@ -848,6 +960,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     isOwner = profile.role === 'owner';
     document.getElementById('tab-knowledge').hidden = !isOwner;
+    document.getElementById('tab-posters').hidden = !isOwner;
     accessNotice.hidden = true;
     workspace.hidden = false;
     await loadBookings();
@@ -855,7 +968,7 @@ document.addEventListener('DOMContentLoaded', () => {
     await loadContactInbox(activeContactUserId);
     await loadMembers();
     subscribeContactInbox();
-    if (isOwner) await loadOwnerKnowledge();
+    if (isOwner) await Promise.all([loadOwnerKnowledge(), loadOwnerPosters()]);
   };
 
   const createDocument = (type, amount, dueDate, paymentReference, paymentDate) => insertDocument({ type, amount, dueDate, paymentReference, paymentDate });
@@ -1408,6 +1521,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('refresh-contact-inbox').addEventListener('click', () => loadContactInbox(activeContactUserId));
   document.getElementById('refresh-knowledge').addEventListener('click', loadOwnerKnowledge);
+  document.getElementById('refresh-owner-posters').addEventListener('click', () => loadOwnerPosters({ reset: true }));
+  ownerPosterMoreButton.addEventListener('click', () => loadOwnerPosters());
   cancelKnowledgeEdit.addEventListener('click', async () => {
     resetKnowledgeNoteForm();
     await loadOwnerKnowledge();

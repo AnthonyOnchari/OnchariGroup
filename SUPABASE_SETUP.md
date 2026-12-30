@@ -4,7 +4,7 @@
 
 1. Create a Supabase project.
 2. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the project's API settings. The anon/publishable key is intended for browser use with row-level security; never put a service-role key in this site.
-3. Run every SQL file in `supabase/migrations/` in filename order, once each in the Supabase SQL editor. This includes the profile cover-photo field, customer contact-message inbox, seasonal poster history/share permissions, memory-card uploads, staff member directory, and owner knowledge assistant.
+3. Run every SQL file in `supabase/migrations/` in filename order, once each in the Supabase SQL editor. This includes the profile cover-photo field, customer contact-message inbox, seasonal poster history/share permissions, memory-card uploads, staff member directory, owner knowledge assistant, and owner-only poster gallery.
 4. In Authentication settings, enable Google OAuth and Phone/SMS, configure the Google OAuth client and an SMS provider, then allow the local URLs you use (for example, `http://localhost:5173/**`, `http://localhost:5174/**`, and their `127.0.0.1` equivalents) plus your production site's page URLs as redirect URLs. If Vite selects another port, add that exact origin and port too. In Google Cloud, add your Supabase project's `/auth/v1/callback` URL as an authorized redirect URI. Contact messages use Google's account selector and return to the page where the customer started sign-in.
 5. Run `npm run dev` for local testing and `npm run build` for production output.
 
@@ -14,9 +14,11 @@ The New Year memory-card creator uses the existing `20261225000000_christmas_gif
 
 The six-photo statement above is the schema's compatibility limit only: the website's current create form accepts up to three photos for a balanced layout. Older cards with up to six photos continue to work.
 
+The admin workspace's **Generated posters** tab is restricted to owner accounts and lists saved posters. Poster images remain publicly viewable by anyone with their share link.
+
 ## Owner and staff access
 
-The `20261229000001_owner_knowledge_assistant.sql` migration grants the `owner` role to `info.onchari@gmail.com` and `oncharigroup@gmail.com`, including accounts created later with either address. These owners can use the full staff workspace and the owner-only Knowledge desk. Owner accounts cannot delete admin-managed bookings, documents, deliverables, chat records, follow-ups, saved items, or knowledge notes; the database enforces these restrictions. Knowledge notes can be archived instead. Other staff accounts continue to use the `staff` role.
+The `20261229000001_owner_knowledge_assistant.sql` migration grants the `owner` role to `info.onchari@gmail.com` and `oncharigroup@gmail.com`, including accounts created later with either address. These owners can use the full staff workspace, the owner-only Knowledge desk, and the owner-only Generated posters gallery. Owner accounts cannot delete admin-managed bookings, documents, deliverables, chat records, follow-ups, saved items, or knowledge notes; the database enforces these restrictions. Knowledge notes can be archived instead. Other staff accounts continue to use the `staff` role.
 
 New accounts receive the `customer` role. To authorize another staff account, sign in once and promote its profile in the SQL editor, replacing the email:
 
