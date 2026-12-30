@@ -53,6 +53,7 @@ const whatsappLink = document.getElementById('christmas-whatsapp-link');
 const createAnotherButton = document.getElementById('christmas-create-another');
 const params = new URLSearchParams(window.location.search);
 const giftId = params.get('gift');
+document.body.classList.toggle('christmas-gift-view', Boolean(giftId));
 const memoryBucket = 'christmas-memories';
 const posterBucket = 'christmas-posters';
 const maxPhotoCount = 1;
@@ -679,6 +680,7 @@ const showSignIn = (message = '') => {
 };
 
 const showCreateForm = () => {
+  document.body.classList.remove('christmas-gift-view');
   signInPanel.hidden = true;
   posterResult.hidden = true;
   giftState.hidden = true;
@@ -691,10 +693,13 @@ const showCreateForm = () => {
 
 const showGiftStatus = (message, isError = false) => {
   giftState.hidden = false;
+  giftState.classList.toggle('is-unwrapping', !isError);
+  giftState.classList.toggle('is-error', isError);
   setStatus(giftStatus, message, isError);
 };
 
 const renderGift = async (gift, onProgress = () => {}, savedPosterBlob = null) => {
+  document.body.classList.add('christmas-gift-view');
   currentGift = gift;
   let posterBlob = savedPosterBlob;
   if (!posterBlob) posterBlob = await rasterizePosterSvg(await createPosterSvg(gift, onProgress));
@@ -707,13 +712,11 @@ const renderGift = async (gift, onProgress = () => {}, savedPosterBlob = null) =
   posterImage.alt = gift.sender_name
     ? `New Year memory poster from ${gift.sender_name} for ${gift.recipient_name}`
     : `Happy New Year ${gift.recipient_name} poster`;
-  posterHeading.textContent = gift.sender_name
-    ? `A New Year memory from ${gift.sender_name}`
-    : 'A little joy, with their name on it.';
+  posterHeading.textContent = `A little New Year magic for ${gift.recipient_name}`;
   downloadButton.textContent = currentUser ? 'Download poster' : 'Sign in to download';
   posterInstructions.textContent = currentUser
-    ? 'Your family memory card is ready to save or share.'
-    : 'Anyone with this link can see the poster. Sign in with Google to download; we’ll bring you right back here.';
+    ? 'Download the poster or send it on WhatsApp.'
+    : 'Sign in to download the poster, or send it on WhatsApp.';
 
   const shareUrl = new URL('christmas.html', window.location.href);
   if (shareUrl.hostname === 'localhost' || shareUrl.hostname === '127.0.0.1') {
