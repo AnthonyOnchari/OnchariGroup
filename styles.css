@@ -8265,6 +8265,10 @@ body.page-dialog-open {
   text-align: center;
 }
 
+.christmas-poster-actions .form-message:empty {
+  min-height: 0;
+}
+
 .christmas-poster-action-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
