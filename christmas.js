@@ -45,7 +45,6 @@ const giftState = document.getElementById('christmas-gift-state');
 const giftStatus = document.getElementById('christmas-gift-status');
 const posterResult = document.getElementById('christmas-poster-result');
 const posterImage = document.getElementById('christmas-poster-image');
-const posterHeading = document.getElementById('christmas-poster-heading');
 const posterInstructions = document.getElementById('christmas-poster-instructions');
 const downloadButton = document.getElementById('christmas-download-button');
 const downloadStatus = document.getElementById('christmas-download-status');
@@ -712,7 +711,6 @@ const renderGift = async (gift, onProgress = () => {}, savedPosterBlob = null) =
   posterImage.alt = gift.sender_name
     ? `New Year memory poster from ${gift.sender_name} for ${gift.recipient_name}`
     : `Happy New Year ${gift.recipient_name} poster`;
-  posterHeading.textContent = `A little New Year magic for ${gift.recipient_name}`;
   downloadButton.textContent = currentUser ? 'Download poster' : 'Sign in to download';
   posterInstructions.textContent = currentUser
     ? 'Download the poster or send it on WhatsApp.'
