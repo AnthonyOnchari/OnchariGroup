@@ -693,7 +693,6 @@ const showCreateForm = () => {
 
 const showGiftStatus = (message, isError = false) => {
   giftState.hidden = false;
-  giftState.classList.toggle('is-unwrapping', !isError);
   giftState.classList.toggle('is-error', isError);
   setStatus(giftStatus, message, isError);
 };
