@@ -694,6 +694,7 @@ const showCreateForm = () => {
 const showGiftStatus = (message, isError = false) => {
   giftState.hidden = false;
   giftState.classList.toggle('is-error', isError);
+  giftState.classList.toggle('visually-hidden', !isError);
   setStatus(giftStatus, message, isError);
 };
 
