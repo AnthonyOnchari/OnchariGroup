@@ -1656,13 +1656,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const profile = document.createElement('section');
     profile.className = 'admin-member-profile';
     profile.setAttribute('aria-label', 'Member profile');
-    appendText(profile, 'span', 'booking-step-label', 'Registered member');
     appendText(profile, 'h3', '', getMemberName(member));
-    if (member.username) appendText(profile, 'p', '', `@${member.username}`);
-    appendText(profile, 'p', '', member.email || 'Email address not available');
-    if (!member.email) appendText(profile, 'p', '', `Account ID for deletion confirmation: ${member.member_id}`);
-    appendText(profile, 'p', '', member.phone || 'Phone number not available');
-    appendText(profile, 'p', '', `Joined ${new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium' }).format(new Date(member.joined_at))}`);
+    const profileMeta = document.createElement('div');
+    profileMeta.className = 'admin-member-profile-meta';
+    if (member.username) appendText(profileMeta, 'span', '', `@${member.username}`);
+    if (member.email) appendText(profileMeta, 'span', '', member.email);
+    if (member.phone) appendText(profileMeta, 'span', '', member.phone);
+    appendText(profileMeta, 'span', '', `Joined ${new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium' }).format(new Date(member.joined_at))}`);
+    profile.appendChild(profileMeta);
     memberDetail.appendChild(profile);
 
     if (isOwner) {
@@ -1682,6 +1683,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const statusText = member.account_status === 'suspended' && member.suspended_until
         ? `${member.account_status} until ${new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(member.suspended_until))}`
         : member.account_status || 'active';
+      controls.querySelector('[data-member-account-summary]').textContent = member.account_status || 'active';
       controls.querySelector('[data-member-account-status]').textContent = `Current status: ${statusText}${member.status_reason ? ` · Reason: ${member.status_reason}` : ''}`;
       const deleteForm = controls.querySelector('[data-owner-action="delete"]');
       deleteForm.querySelector('[name="confirmEmail"]').placeholder = member.email || member.member_id;
@@ -1722,7 +1724,12 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
     if (actions.childElementCount) memberDetail.appendChild(actions);
-    memberDetail.appendChild(memberMessageForm);
+    const messageDisclosure = document.createElement('details');
+    messageDisclosure.className = 'admin-member-message-disclosure';
+    appendText(messageDisclosure, 'summary', '', 'Message member');
+    memberMessageForm.hidden = false;
+    messageDisclosure.appendChild(memberMessageForm);
+    memberDetail.appendChild(messageDisclosure);
   };
 
   const renderMemberList = () => {

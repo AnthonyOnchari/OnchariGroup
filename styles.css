@@ -9726,3 +9726,131 @@ body[data-page="admin"] .admin-owner-disclosure.is-danger {
 body[data-page="admin"] .admin-owner-disclosure.is-danger > summary {
   color: #8f3434;
 }
+
+body[data-page="admin"] #admin-member-detail {
+  gap: 8px;
+}
+
+body[data-page="admin"] .admin-member-profile {
+  gap: 4px;
+  padding: 10px 12px;
+}
+
+body[data-page="admin"] .admin-member-profile-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  color: var(--admin-muted);
+  font-size: 0.78rem;
+}
+
+body[data-page="admin"] .admin-member-actions {
+  gap: 6px;
+  padding: 0;
+  border: 0;
+}
+
+body[data-page="admin"] .admin-member-actions a {
+  min-height: 34px;
+}
+
+body[data-page="admin"] .admin-owner-controls-disclosure,
+body[data-page="admin"] .admin-member-message-disclosure {
+  overflow: hidden;
+  border: 1px solid var(--admin-line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+body[data-page="admin"] .admin-owner-controls-disclosure:not([open]) > :not(summary),
+body[data-page="admin"] .admin-member-message-disclosure:not([open]) > :not(summary) {
+  display: none;
+}
+
+body[data-page="admin"] .admin-owner-controls-summary,
+body[data-page="admin"] .admin-member-message-disclosure > summary {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  color: var(--admin-ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+
+body[data-page="admin"] .admin-owner-controls-summary::-webkit-details-marker,
+body[data-page="admin"] .admin-member-message-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+body[data-page="admin"] .admin-owner-controls-summary::after,
+body[data-page="admin"] .admin-member-message-disclosure > summary::after {
+  color: var(--admin-green);
+  content: "+";
+  font-size: 1rem;
+}
+
+body[data-page="admin"] .admin-owner-controls-summary > span {
+  overflow: hidden;
+  color: var(--admin-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+body[data-page="admin"] .admin-owner-controls-disclosure[open] > summary,
+body[data-page="admin"] .admin-member-message-disclosure[open] > summary {
+  border-bottom: 1px solid var(--admin-line);
+  background: #f8faf7;
+}
+
+body[data-page="admin"] .admin-owner-controls-disclosure[open] > summary::after,
+body[data-page="admin"] .admin-member-message-disclosure[open] > summary::after {
+  content: "-";
+}
+
+body[data-page="admin"] .admin-owner-controls-disclosure > .admin-owner-controls {
+  gap: 8px;
+  padding: 9px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body[data-page="admin"] .admin-owner-controls-heading {
+  gap: 0;
+}
+
+body[data-page="admin"] .admin-owner-controls-heading p {
+  margin: 0;
+}
+
+body[data-page="admin"] #admin-member-message-form {
+  gap: 8px;
+  margin: 0;
+  padding: 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body[data-page="admin"] #admin-member-message-form > .booking-step-label,
+body[data-page="admin"] #admin-member-message-form > h3 {
+  display: none;
+}
+
+body[data-page="admin"] #admin-member-message {
+  min-height: 64px;
+}
+
+body[data-page="admin"] #admin-member-message-form > button {
+  min-height: 36px;
+}
