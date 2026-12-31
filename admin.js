@@ -379,6 +379,11 @@ document.addEventListener('DOMContentLoaded', () => {
       caption.className = 'owner-poster-caption';
       appendText(caption, 'h2', '', `For ${poster.recipient_name}`);
       appendText(caption, 'p', '', `From ${poster.sender_name}`);
+      appendText(caption, 'p', 'owner-poster-creator', `Created by ${poster.creator_name || 'Unknown account'}`);
+      if (poster.creator_email) {
+        const creatorEmail = appendText(caption, 'a', 'owner-poster-creator-email', poster.creator_email);
+        creatorEmail.href = `mailto:${encodeURIComponent(poster.creator_email)}`;
+      }
       const createdAt = document.createElement('time');
       createdAt.dateTime = poster.created_at;
       createdAt.textContent = new Intl.DateTimeFormat('en-KE', {

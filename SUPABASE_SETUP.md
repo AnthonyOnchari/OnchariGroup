@@ -16,7 +16,7 @@ The six-photo statement above is the schema's compatibility limit only: the webs
 
 New memory cards retain source photos up to 2400px and 8 MB using high-quality JPEG encoding. The generated poster is stored and downloaded as a 2160×2700 PNG without re-encoding. Larger photo uploads use more of the project's storage quota.
 
-The admin workspace's **Generated posters** tab is restricted to owner accounts and lists saved posters. Poster images remain publicly viewable by anyone with their share link.
+The admin workspace's **Generated posters** tab is restricted to owner accounts and lists saved posters with the creator's account name and email. Poster images remain publicly viewable by anyone with their share link.
 
 ## Owner moderation tools
 

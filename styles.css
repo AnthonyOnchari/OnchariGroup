@@ -7111,6 +7111,13 @@ body[data-page="admin"] .owner-poster-empty {
   font-size: 0.78rem;
 }
 
+body[data-page="admin"] .owner-poster-creator-email {
+  width: fit-content;
+  color: #176b52;
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
 body[data-page="admin"] .owner-poster-more {
   margin-top: 16px;
 }
