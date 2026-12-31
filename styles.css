@@ -7122,10 +7122,23 @@ body[data-page="admin"] .owner-poster-card {
 }
 
 body[data-page="admin"] .owner-poster-image-link {
+  position: relative;
   display: block;
   overflow: hidden;
+  min-height: 320px;
   border-radius: 6px;
   background: #f4f5f2;
+}
+
+body[data-page="admin"] .owner-poster-image-link.is-loading::after {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background: linear-gradient(100deg, #edf1ed 20%, #f8faf8 40%, #edf1ed 60%);
+  background-size: 200% 100%;
+  content: "";
+  animation: owner-poster-shimmer 1.4s ease-in-out infinite;
+  pointer-events: none;
 }
 
 body[data-page="admin"] .owner-poster-image-link img {
@@ -7133,6 +7146,32 @@ body[data-page="admin"] .owner-poster-image-link img {
   width: 100%;
   height: 320px;
   object-fit: contain;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+body[data-page="admin"] .owner-poster-image-link.is-loaded img {
+  opacity: 1;
+}
+
+body[data-page="admin"] .owner-poster-image-link.is-error {
+  display: grid;
+  place-items: center;
+  color: #728177;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+@keyframes owner-poster-shimmer {
+  to {
+    background-position-x: -200%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="admin"] .owner-poster-image-link.is-loading::after {
+    animation: none;
+  }
 }
 
 body[data-page="admin"] .owner-poster-caption {

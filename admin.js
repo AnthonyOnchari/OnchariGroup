@@ -378,11 +378,27 @@ document.addEventListener('DOMContentLoaded', () => {
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
         link.setAttribute('aria-label', `Open poster for ${poster.recipient_name}`);
+        link.classList.add('is-loading');
+        link.setAttribute('aria-busy', 'true');
         const image = document.createElement('img');
-        image.src = posterUrl;
         image.alt = `Poster for ${poster.recipient_name}`;
         image.loading = 'lazy';
+        image.addEventListener('load', () => {
+          link.classList.remove('is-loading');
+          link.classList.add('is-loaded');
+          link.removeAttribute('aria-busy');
+        }, { once: true });
+        image.addEventListener('error', () => {
+          link.classList.remove('is-loading');
+          link.classList.add('is-error');
+          link.removeAttribute('aria-busy');
+          link.removeAttribute('href');
+          link.setAttribute('aria-disabled', 'true');
+          appendText(link, 'span', 'owner-poster-image-error', 'Poster preview unavailable.');
+          image.remove();
+        }, { once: true });
         link.appendChild(image);
+        image.src = posterUrl;
         card.appendChild(link);
       }
 
