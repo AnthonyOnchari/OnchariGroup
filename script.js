@@ -288,10 +288,46 @@ document.addEventListener('DOMContentLoaded', () => {
         work: [['graphic-design-sample.jpg', 'Campaign graphic', 'A memorable visual made for attention.'], ['portrait-session.jpg', 'Brand imagery', 'Photography that gives the identity more life.'], ['app-development.svg', 'Visual system', 'A consistent look across every touchpoint.']]
       }
     };
-    const service = services[new URLSearchParams(window.location.search).get('service')] || services.website;
+    const requestedService = new URLSearchParams(window.location.search).get('service');
+    const serviceKey = Object.prototype.hasOwnProperty.call(services, requestedService) ? requestedService : 'website';
+    const service = services[serviceKey];
     document.title = `${service.label} | Onchari Group`;
+    document.getElementById('service-page-label').textContent = service.label;
     const servicePageTitle = document.getElementById('service-page-title');
-    if (servicePageTitle) servicePageTitle.textContent = service.label;
+    servicePageTitle.textContent = service.title;
+    document.getElementById('service-page-intro').textContent = service.intro;
+    document.getElementById('service-page-description').textContent = service.description;
+    document.getElementById('service-detail-visual').className = `service-detail-visual service-visual-${serviceKey}`;
+    document.getElementById('service-detail-list').replaceChildren(...service.items.map((item) => {
+      const listItem = document.createElement('li');
+      listItem.textContent = item;
+      return listItem;
+    }));
+
+    const serviceWorkGrid = document.getElementById('service-work-grid');
+    serviceWorkGrid.replaceChildren(...service.work.map(([imageName, title, copy]) => {
+      const card = document.createElement('article');
+      card.className = 'service-work-card';
+      const imageFrame = document.createElement('div');
+      imageFrame.className = 'service-work-image';
+      const image = document.createElement('img');
+      image.src = assetUrl(imageName);
+      image.alt = title;
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      const label = document.createElement('span');
+      label.textContent = service.label;
+      imageFrame.append(image, label);
+      const caption = document.createElement('div');
+      caption.className = 'service-work-copy';
+      const heading = document.createElement('h3');
+      heading.textContent = title;
+      const description = document.createElement('p');
+      description.textContent = copy;
+      caption.append(heading, description);
+      card.append(imageFrame, caption);
+      return card;
+    }));
   }
 
   document.querySelectorAll('.crew-gallery-track img').forEach((image) => {
