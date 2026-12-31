@@ -1683,7 +1683,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const statusText = member.account_status === 'suspended' && member.suspended_until
         ? `${member.account_status} until ${new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(member.suspended_until))}`
         : member.account_status || 'active';
-      controls.querySelector('[data-member-account-summary]').textContent = member.account_status || 'active';
+      controlsFragment.querySelector('[data-member-account-summary]').textContent = member.account_status || 'active';
       controls.querySelector('[data-member-account-status]').textContent = `Current status: ${statusText}${member.status_reason ? ` · Reason: ${member.status_reason}` : ''}`;
       const deleteForm = controls.querySelector('[data-owner-action="delete"]');
       deleteForm.querySelector('[name="confirmEmail"]').placeholder = member.email || member.member_id;
