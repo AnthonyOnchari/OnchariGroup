@@ -1722,6 +1722,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const renderMemberList = () => {
+    const scrollTop = memberList.scrollTop;
     memberList.replaceChildren();
     if (!memberRows.length) {
       appendText(memberList, 'p', 'account-empty-note', 'No members match this search.');
@@ -1747,6 +1748,7 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       memberList.appendChild(button);
     });
+    memberList.scrollTop = scrollTop;
     renderMemberDetail();
   };
 
@@ -1762,6 +1764,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!append) {
         memberRows = [];
         activeMemberId = null;
+        memberList.scrollTop = 0;
         renderMemberList();
       }
       document.getElementById('admin-members-load-more').hidden = true;
@@ -1773,6 +1776,7 @@ document.addEventListener('DOMContentLoaded', () => {
     memberRows = append ? [...memberRows, ...rows] : rows;
     memberOffset = memberRows.length;
     if (!memberRows.some((member) => member.member_id === activeMemberId)) activeMemberId = null;
+    if (!append) memberList.scrollTop = 0;
     document.getElementById('admin-members-load-more').hidden = rows.length < memberPageSize;
     renderMemberList();
     setMemberStatus(`${memberRows.length} member${memberRows.length === 1 ? '' : 's'} loaded${rows.length === memberPageSize ? '. Load more to see older members.' : '.'}`);
