@@ -9854,3 +9854,27 @@ body[data-page="admin"] #admin-member-message {
 body[data-page="admin"] #admin-member-message-form > button {
   min-height: 36px;
 }
+
+body[data-page="admin"] .admin-contact-inbox #admin-contact-person a {
+  color: #20583c;
+}
+
+body[data-page="admin"] .admin-contact-inbox .conversation-message,
+body[data-page="admin"] .admin-contact-inbox .conversation-message p {
+  color: #24382b;
+}
+
+body[data-page="admin"] .admin-contact-inbox .conversation-message.from-staff {
+  border-color: #d7e2d8;
+  background: #fff;
+}
+
+body[data-page="admin"] .admin-contact-inbox .conversation-message.from-customer {
+  border-color: #d4e6d7;
+  background: #eaf3eb;
+}
+
+body[data-page="admin"] .admin-contact-inbox .conversation-sender,
+body[data-page="admin"] .admin-contact-inbox .conversation-message time {
+  color: #53665a;
+}
