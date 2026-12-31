@@ -9527,8 +9527,8 @@ body[data-page="admin"] #admin-contact-status.is-error {
 
 body[data-page="admin"] #admin-member-list {
   display: grid;
-  max-height: min(58vh, 620px);
-  gap: 7px;
+  max-height: min(48vh, 520px);
+  gap: 5px;
   align-content: start;
   overflow-y: auto;
   padding: 2px 6px 2px 2px;
@@ -9538,11 +9538,11 @@ body[data-page="admin"] #admin-member-list {
 }
 
 body[data-page="admin"] #admin-member-list .admin-booking-button {
-  min-height: 58px;
+  min-height: 48px;
   grid-template-columns: minmax(0, 1fr) max-content;
   align-items: center;
-  gap: 2px 8px;
-  padding: 8px 10px;
+  gap: 1px 7px;
+  padding: 6px 9px;
   border-radius: 11px;
 }
 
@@ -9551,7 +9551,7 @@ body[data-page="admin"] #admin-member-list .admin-booking-button > strong {
   grid-row: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 0.8rem;
+  font-size: 0.77rem;
   text-overflow: ellipsis;
 }
 
@@ -9561,7 +9561,7 @@ body[data-page="admin"] #admin-member-list .admin-booking-button > span:nth-of-t
   min-width: 0;
   overflow: hidden;
   color: #68796e;
-  font-size: 0.67rem;
+  font-size: 0.63rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -9569,12 +9569,12 @@ body[data-page="admin"] #admin-member-list .admin-booking-button > span:nth-of-t
 body[data-page="admin"] #admin-member-list .admin-booking-button > .booking-status-pill {
   grid-column: 2;
   grid-row: 1 / span 2;
-  max-width: 118px;
-  padding: 4px 7px;
+  max-width: 112px;
+  padding: 3px 6px;
   border-radius: 999px;
   background: #e8f1e8;
   color: #3e704d;
-  font-size: 0.6rem;
+  font-size: 0.58rem;
   text-align: center;
   white-space: nowrap;
 }
