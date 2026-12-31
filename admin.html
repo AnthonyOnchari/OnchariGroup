@@ -403,7 +403,7 @@
           <h3>Owner controls</h3>
           <p data-member-account-status></p>
         </div>
-        <details class="admin-owner-disclosure">
+        <details class="admin-owner-disclosure" name="member-owner-actions">
           <summary>Role and staff access</summary>
           <form class="admin-owner-form" data-owner-action="role">
             <label>Account access
@@ -418,7 +418,7 @@
             <button class="button-ghost" type="submit">Save role</button>
           </form>
         </details>
-        <details class="admin-owner-disclosure">
+        <details class="admin-owner-disclosure" name="member-owner-actions">
           <summary>Suspend, ban, or restore access</summary>
           <form class="admin-owner-form" data-owner-action="moderation">
             <label>Action
@@ -441,7 +441,7 @@
             <button class="button-ghost" type="submit">Apply account action</button>
           </form>
         </details>
-        <details class="admin-owner-disclosure">
+        <details class="admin-owner-disclosure" name="member-owner-actions">
           <summary>Sign out on all devices</summary>
           <form class="admin-owner-form" data-owner-action="sessions">
             <p>Revoke every current sign-in session. Protected site operations stop immediately; the member must sign in again.</p>
@@ -451,7 +451,7 @@
             <button class="button-ghost" type="submit">Revoke all sessions</button>
           </form>
         </details>
-        <details class="admin-owner-disclosure">
+        <details class="admin-owner-disclosure" name="member-owner-actions">
           <summary>Private member notes</summary>
           <form class="admin-owner-form" data-owner-action="note">
             <label>Private member note
@@ -461,7 +461,7 @@
           </form>
           <div data-member-notes class="admin-member-notes"></div>
         </details>
-        <details class="admin-owner-disclosure is-danger">
+        <details class="admin-owner-disclosure is-danger" name="member-owner-actions">
           <summary>Permanently delete account</summary>
           <form class="admin-owner-form admin-delete-member-form" data-owner-action="delete">
             <p>This permanently deletes this account, its database records, and stored files. This cannot be undone.</p>

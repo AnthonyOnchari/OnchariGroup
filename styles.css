@@ -9612,8 +9612,8 @@ body[data-page="admin"] .admin-member-profile p {
 }
 
 body[data-page="admin"] .admin-owner-controls {
-  gap: 9px;
-  padding: 14px;
+  gap: 6px;
+  padding: 12px;
   color: var(--admin-ink);
 }
 
@@ -9654,7 +9654,7 @@ body[data-page="admin"] .admin-owner-disclosure:not([open]) > :not(summary) {
 
 body[data-page="admin"] .admin-owner-disclosure > summary {
   display: flex;
-  min-height: 44px;
+  min-height: 40px;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -9687,8 +9687,28 @@ body[data-page="admin"] .admin-owner-disclosure[open] > summary::after {
 
 body[data-page="admin"] .admin-owner-disclosure > .admin-owner-form {
   margin: 0;
-  padding: 12px;
+  gap: 8px;
+  padding: 9px;
   border: 0;
+}
+
+body[data-page="admin"] .admin-owner-form label {
+  gap: 4px;
+}
+
+body[data-page="admin"] .admin-owner-form input,
+body[data-page="admin"] .admin-owner-form select,
+body[data-page="admin"] .admin-owner-form textarea {
+  min-height: 38px;
+  padding: 8px 10px;
+}
+
+body[data-page="admin"] .admin-owner-form textarea {
+  min-height: 64px;
+}
+
+body[data-page="admin"] .admin-owner-form button {
+  min-height: 36px;
 }
 
 body[data-page="admin"] .admin-owner-form [hidden] {
