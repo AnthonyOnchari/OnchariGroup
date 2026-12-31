@@ -7061,6 +7061,18 @@ body[data-page="admin"] .knowledge-grid > .overview-card {
   min-width: 0;
 }
 
+body[data-page="admin"] #knowledge-note-form,
+body[data-page="admin"] #knowledge-note-form .field {
+  min-width: 0;
+}
+
+body[data-page="admin"] #knowledge-note-form .field > input,
+body[data-page="admin"] #knowledge-note-form .field > select,
+body[data-page="admin"] #knowledge-note-form .field > textarea {
+  width: 100%;
+  min-width: 0;
+}
+
 body[data-page="admin"] .owner-poster-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
