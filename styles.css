@@ -4901,6 +4901,32 @@ body[data-page="account"].account-auth-active .account-page::before {
   padding-top: clamp(8px, 1vw, 14px);
 }
 
+.account-page .account-loading {
+  display: grid;
+  width: min(520px, calc(100% - 32px));
+  min-height: 180px;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  margin: 48px auto;
+  border: 1px solid #e2e8e3;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.88);
+  color: #46544b;
+  font-size: 0.9rem;
+}
+
+.account-page .account-loading[hidden] {
+  display: none;
+}
+
+.account-loading-brand {
+  color: #0f6b5c;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+
 .account-kicker {
   display: inline-flex;
   align-items: center;

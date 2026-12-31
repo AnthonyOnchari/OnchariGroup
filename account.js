@@ -4,6 +4,7 @@ import { countryFlag, countryList, countryName, normalizeCountryCode } from './c
 
 document.addEventListener('DOMContentLoaded', () => {
   const setupNotice = document.getElementById('account-setup-notice');
+  const accountLoading = document.getElementById('account-loading');
   const authPanel = document.getElementById('account-auth-panel');
   const dashboard = document.getElementById('account-dashboard');
   const authStatus = document.getElementById('account-auth-status');
@@ -397,9 +398,11 @@ document.addEventListener('DOMContentLoaded', () => {
     session = currentSession;
     const signedIn = Boolean(session?.user);
     authPanel.hidden = signedIn;
+    accountLoading.hidden = !signedIn;
     document.body.classList.toggle('account-auth-active', !signedIn);
     dashboard.hidden = true;
     if (!signedIn) {
+      accountLoading.hidden = true;
       if (messageChannel) await supabase.removeChannel(messageChannel);
       messageChannel = null;
       return;
@@ -417,6 +420,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (profileError) {
       if (run !== renderRun) return;
+      accountLoading.hidden = true;
       dashboard.hidden = false;
       setStatus(dashboardStatus, `Could not load your account profile: ${profileError.message}`, true);
       return;
@@ -499,6 +503,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('profile-summary').hidden = !complete || editingProfile;
     document.getElementById('profile-card').hidden = complete && !editingProfile;
     if (run !== renderRun) return;
+    accountLoading.hidden = true;
     dashboard.hidden = false;
     if (needsPhoneNumber && phoneSetupFocusPending) {
       phoneSetupFocusPending = false;
@@ -659,6 +664,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (!supabaseConfigured) {
     setupNotice.hidden = false;
+    accountLoading.hidden = true;
     authPanel.hidden = true;
     return;
   }
@@ -694,6 +700,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const { error } = await supabase.auth.exchangeCodeForSession(callbackCode);
       if (error) {
         setStatus(authStatus, error.message, true);
+        accountLoading.hidden = true;
         authPanel.hidden = false;
       }
       callbackParams.delete('code');
@@ -708,6 +715,8 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   initializeSession().catch((error) => {
+    accountLoading.hidden = true;
+    authPanel.hidden = false;
     setStatus(authStatus, error instanceof Error ? error.message : 'Unable to check your sign-in status. Please reload and try again.', true);
   });
 });
