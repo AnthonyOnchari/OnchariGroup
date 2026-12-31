@@ -1653,13 +1653,17 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    appendText(memberDetail, 'span', 'booking-step-label', 'Registered member');
-    appendText(memberDetail, 'h3', '', getMemberName(member));
-    if (member.username) appendText(memberDetail, 'p', '', `@${member.username}`);
-    appendText(memberDetail, 'p', '', member.email || 'Email address not available');
-    if (!member.email) appendText(memberDetail, 'p', '', `Account ID for deletion confirmation: ${member.member_id}`);
-    appendText(memberDetail, 'p', '', member.phone || 'Phone number not available');
-    appendText(memberDetail, 'p', '', `Joined ${new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium' }).format(new Date(member.joined_at))}`);
+    const profile = document.createElement('section');
+    profile.className = 'admin-member-profile';
+    profile.setAttribute('aria-label', 'Member profile');
+    appendText(profile, 'span', 'booking-step-label', 'Registered member');
+    appendText(profile, 'h3', '', getMemberName(member));
+    if (member.username) appendText(profile, 'p', '', `@${member.username}`);
+    appendText(profile, 'p', '', member.email || 'Email address not available');
+    if (!member.email) appendText(profile, 'p', '', `Account ID for deletion confirmation: ${member.member_id}`);
+    appendText(profile, 'p', '', member.phone || 'Phone number not available');
+    appendText(profile, 'p', '', `Joined ${new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium' }).format(new Date(member.joined_at))}`);
+    memberDetail.appendChild(profile);
 
     if (isOwner) {
       const template = document.getElementById('admin-member-owner-controls-template');

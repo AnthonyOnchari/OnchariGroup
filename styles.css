@@ -9578,3 +9578,131 @@ body[data-page="admin"] #admin-member-list .admin-booking-button > .booking-stat
   text-align: center;
   white-space: nowrap;
 }
+
+body[data-page="admin"] #admin-member-detail {
+  align-content: start;
+  color: var(--admin-ink);
+}
+
+body[data-page="admin"] .admin-member-profile {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--admin-line);
+  border-radius: 13px;
+  background: #f8faf7;
+  color: var(--admin-ink);
+}
+
+body[data-page="admin"] .admin-member-profile h3,
+body[data-page="admin"] .admin-member-profile p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+body[data-page="admin"] .admin-member-profile h3 {
+  color: var(--admin-ink);
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+}
+
+body[data-page="admin"] .admin-member-profile p {
+  color: var(--admin-muted);
+  font-size: 0.83rem;
+}
+
+body[data-page="admin"] .admin-owner-controls {
+  gap: 9px;
+  padding: 14px;
+  color: var(--admin-ink);
+}
+
+body[data-page="admin"] .admin-owner-controls-heading {
+  display: grid;
+  gap: 8px;
+}
+
+body[data-page="admin"] .admin-owner-controls-heading h3 {
+  margin: 0;
+  color: var(--admin-ink);
+  font-size: 1rem;
+}
+
+body[data-page="admin"] .admin-owner-controls-heading p {
+  width: fit-content;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid #d5e7d8;
+  border-radius: 9px;
+  background: #edf6ee;
+  color: #315d40;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+body[data-page="admin"] .admin-owner-disclosure {
+  overflow: hidden;
+  border: 1px solid var(--admin-line);
+  border-radius: 11px;
+  background: #fff;
+}
+
+body[data-page="admin"] .admin-owner-disclosure:not([open]) > :not(summary) {
+  display: none;
+}
+
+body[data-page="admin"] .admin-owner-disclosure > summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  color: var(--admin-ink);
+  font-size: 0.81rem;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+
+body[data-page="admin"] .admin-owner-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+body[data-page="admin"] .admin-owner-disclosure > summary::after {
+  color: var(--admin-green);
+  content: "+";
+  font-size: 1rem;
+}
+
+body[data-page="admin"] .admin-owner-disclosure[open] > summary {
+  border-bottom: 1px solid var(--admin-line);
+  background: #f8faf7;
+}
+
+body[data-page="admin"] .admin-owner-disclosure[open] > summary::after {
+  content: "-";
+}
+
+body[data-page="admin"] .admin-owner-disclosure > .admin-owner-form {
+  margin: 0;
+  padding: 12px;
+  border: 0;
+}
+
+body[data-page="admin"] .admin-owner-form [hidden] {
+  display: none;
+}
+
+body[data-page="admin"] .admin-member-notes {
+  padding: 0 12px 12px;
+}
+
+body[data-page="admin"] .admin-owner-disclosure.is-danger {
+  border-color: #efcaca;
+}
+
+body[data-page="admin"] .admin-owner-disclosure.is-danger > summary {
+  color: #8f3434;
+}
