@@ -1526,7 +1526,21 @@ document.addEventListener('DOMContentLoaded', () => {
     activeThread.messages.forEach((message) => {
       const item = document.createElement('article');
       item.className = `conversation-message ${message.sender_role === 'staff' ? 'from-staff' : 'from-customer'}`;
-      appendText(item, 'span', 'conversation-sender', message.sender_role === 'staff' ? 'Onchari Group' : (activeThread.name || 'Customer'));
+      const sender = document.createElement('span');
+      sender.className = 'conversation-sender';
+      if (message.sender_role === 'staff') {
+        const avatar = document.createElement('span');
+        avatar.className = 'conversation-sender-avatar';
+        avatar.setAttribute('aria-hidden', 'true');
+        avatar.textContent = 'OG';
+        const name = document.createElement('strong');
+        name.className = 'conversation-sender-name';
+        name.textContent = 'Onchari Group Support';
+        sender.append(avatar, name);
+      } else {
+        sender.textContent = activeThread.name || 'Customer';
+      }
+      item.appendChild(sender);
       appendText(item, 'p', '', message.body);
       appendText(item, 'time', '', new Intl.DateTimeFormat('en-KE', {
         dateStyle: 'medium',
@@ -1644,6 +1658,19 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   };
 
+  const loadMemberLastSeen = async (memberId, lastSeenNode) => {
+    const { data, error } = await supabase.rpc('staff_get_member_last_seen', { p_member_id: memberId });
+    if (activeMemberId !== memberId || !lastSeenNode.isConnected) return;
+    if (error) {
+      lastSeenNode.textContent = 'Last seen unavailable';
+      console.error('Could not load member last-seen time:', error);
+      return;
+    }
+    lastSeenNode.textContent = data
+      ? `Last seen online ${new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(data))}`
+      : 'Last seen online: not recorded yet';
+  };
+
   const renderMemberDetail = () => {
     const member = memberRows.find((row) => row.member_id === activeMemberId);
     memberDetail.replaceChildren();
@@ -1663,8 +1690,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (member.email) appendText(profileMeta, 'span', '', member.email);
     if (member.phone) appendText(profileMeta, 'span', '', member.phone);
     appendText(profileMeta, 'span', '', `Joined ${new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium' }).format(new Date(member.joined_at))}`);
+    const lastSeenNode = appendText(profileMeta, 'span', 'admin-member-last-seen', 'Checking last seen…');
     profile.appendChild(profileMeta);
     memberDetail.appendChild(profile);
+    void loadMemberLastSeen(member.member_id, lastSeenNode);
 
     if (isOwner) {
       const template = document.getElementById('admin-member-owner-controls-template');

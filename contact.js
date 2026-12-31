@@ -41,7 +41,18 @@ document.addEventListener('DOMContentLoaded', () => {
       message.className = `conversation-message ${row.sender_role === 'customer' ? 'from-customer' : 'from-staff'}`;
       const sender = document.createElement('span');
       sender.className = 'conversation-sender';
-      sender.textContent = row.sender_role === 'customer' ? 'You' : 'Onchari Group';
+      if (row.sender_role === 'customer') {
+        sender.textContent = 'You';
+      } else {
+        const avatar = document.createElement('span');
+        avatar.className = 'conversation-sender-avatar';
+        avatar.setAttribute('aria-hidden', 'true');
+        avatar.textContent = 'OG';
+        const name = document.createElement('strong');
+        name.className = 'conversation-sender-name';
+        name.textContent = 'Onchari Group Support';
+        sender.append(avatar, name);
+      }
       const body = document.createElement('p');
       body.textContent = row.body;
       const time = document.createElement('time');

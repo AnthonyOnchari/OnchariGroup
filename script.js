@@ -34,6 +34,51 @@ document.addEventListener('DOMContentLoaded', () => {
   const body = document.body;
   const page = body.dataset.page;
 
+  if (supabaseConfigured && supabase) {
+    let activeSession = null;
+    let presenceUpdateInFlight = false;
+    let lastPresenceUpdate = 0;
+    const recordPresence = async () => {
+      if (!activeSession?.user || document.visibilityState !== 'visible' || presenceUpdateInFlight) return;
+      if (Date.now() - lastPresenceUpdate < 30_000) return;
+
+      presenceUpdateInFlight = true;
+      try {
+        const { error } = await supabase.rpc('record_my_presence');
+        if (error) {
+          console.error('Could not update online presence:', error);
+          return;
+        }
+        lastPresenceUpdate = Date.now();
+      } catch (error) {
+        console.error('Could not update online presence:', error);
+      } finally {
+        presenceUpdateInFlight = false;
+      }
+    };
+
+    supabase.auth.onAuthStateChange((_event, session) => {
+      activeSession = session;
+      if (session?.user && document.visibilityState === 'visible') {
+        window.setTimeout(() => { void recordPresence(); }, 0);
+      }
+    });
+
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        console.error('Could not check the session for online presence:', error);
+        return;
+      }
+      activeSession = data.session;
+      void recordPresence();
+    });
+
+    window.setInterval(() => { void recordPresence(); }, 60_000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') void recordPresence();
+    });
+  }
+
   if (page !== 'admin' && supabaseConfigured) {
     const applySiteControl = async () => {
       try {

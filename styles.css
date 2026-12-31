@@ -9878,3 +9878,35 @@ body[data-page="admin"] .admin-contact-inbox .conversation-sender,
 body[data-page="admin"] .admin-contact-inbox .conversation-message time {
   color: #53665a;
 }
+
+body[data-page="admin"] .admin-contact-inbox .conversation-sender,
+body[data-page="contact"] .conversation-sender {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.conversation-sender-avatar {
+  display: inline-grid;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  place-items: center;
+  border-radius: 50%;
+  background: #20583c;
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.conversation-sender-name {
+  color: #24382b;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+body[data-page="admin"] .admin-member-profile-meta .admin-member-last-seen {
+  color: #315d40;
+  font-weight: 650;
+}
