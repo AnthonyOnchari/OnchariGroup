@@ -164,6 +164,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const profileImageUrl = (path) => path ? supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl : '';
   const initialsAvatar = (name) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'><rect width='96' height='96' fill='#0f6b5c'/><text x='48' y='62' font-size='42' text-anchor='middle' fill='#fff' font-family='sans-serif'>${(name || '?').trim().charAt(0).toUpperCase().replace(/[^A-Z0-9]/gi, '?')}</text></svg>`)}`;
+  const preloadProfileImage = (src) => new Promise((resolve) => {
+    const image = new Image();
+    let settled = false;
+    const finish = (loaded) => {
+      if (settled) return;
+      settled = true;
+      resolve(loaded);
+    };
+    const decode = () => {
+      if (typeof image.decode !== 'function') {
+        finish(image.naturalWidth > 0);
+        return;
+      }
+      image.decode().then(() => finish(true), () => finish(false));
+    };
+    image.onload = decode;
+    image.onerror = () => finish(false);
+    image.decoding = 'async';
+    image.src = src;
+    if (image.complete) decode();
+  });
 
   const attachReceipt = (booking, card) => {
     const receipt = (booking.documents || []).find((d) => d.doc_type === 'receipt' && d.file_path);
@@ -377,7 +398,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const signedIn = Boolean(session?.user);
     authPanel.hidden = signedIn;
     document.body.classList.toggle('account-auth-active', !signedIn);
-    dashboard.hidden = !signedIn;
+    dashboard.hidden = true;
     if (!signedIn) {
       if (messageChannel) await supabase.removeChannel(messageChannel);
       messageChannel = null;
@@ -395,6 +416,8 @@ document.addEventListener('DOMContentLoaded', () => {
       coverPhotoAvailable = false;
     }
     if (profileError) {
+      if (run !== renderRun) return;
+      dashboard.hidden = false;
       setStatus(dashboardStatus, `Could not load your account profile: ${profileError.message}`, true);
       return;
     }
@@ -417,7 +440,14 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('profile-username').value = profile?.username || '';
     profilePhoneInput.value = profile?.phone || '';
     document.getElementById('profile-email').value = user.email || '';
-    const shownAvatar = profileImageUrl(profile?.avatar_path) || user.user_metadata?.avatar_url || initialsAvatar(shownName);
+    const preferredAvatar = profileImageUrl(profile?.avatar_path) || user.user_metadata?.avatar_url || '';
+    const coverImageUrl = profileImageUrl(profile?.cover_path);
+    const [avatarLoaded, coverImageLoaded] = await Promise.all([
+      preferredAvatar ? preloadProfileImage(preferredAvatar) : Promise.resolve(false),
+      coverImageUrl ? preloadProfileImage(coverImageUrl) : Promise.resolve(false)
+    ]);
+    if (run !== renderRun) return;
+    const shownAvatar = avatarLoaded ? preferredAvatar : initialsAvatar(shownName);
     document.getElementById('profile-avatar').src = shownAvatar;
     document.getElementById('account-toolbar-avatar').src = shownAvatar;
     document.getElementById('account-toolbar-name').textContent = shownName.split(' ')[0];
@@ -436,9 +466,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const needsPhoneNumber = phoneSetupRequested && !hasPhoneNumber;
     document.getElementById('summary-avatar').src = document.getElementById('profile-avatar').src;
     const coverImage = document.getElementById('summary-cover-image');
-    const coverImageUrl = profileImageUrl(profile?.cover_path);
-    coverImage.hidden = !coverImageUrl;
-    if (coverImageUrl) coverImage.src = coverImageUrl;
+    coverImage.hidden = !coverImageLoaded;
+    if (coverImageLoaded) coverImage.src = coverImageUrl;
     else coverImage.removeAttribute('src');
     const summaryFlag = document.getElementById('summary-flag');
     summaryFlag.hidden = !profileCountry;
@@ -470,6 +499,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('profile-summary').hidden = !complete || editingProfile;
     document.getElementById('profile-card').hidden = complete && !editingProfile;
     if (run !== renderRun) return;
+    dashboard.hidden = false;
     if (needsPhoneNumber && phoneSetupFocusPending) {
       phoneSetupFocusPending = false;
       window.requestAnimationFrame(() => {
