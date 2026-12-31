@@ -9527,7 +9527,7 @@ body[data-page="admin"] #admin-contact-status.is-error {
 
 body[data-page="admin"] #admin-member-list {
   display: grid;
-  max-height: min(48vh, 520px);
+  max-height: min(28vh, 160px);
   gap: 5px;
   align-content: start;
   overflow-y: auto;
