@@ -1,2 +1,5 @@
 [functions.admin-member-action]
 verify_jwt = false
+
+[functions.push-notifications]
+verify_jwt = false

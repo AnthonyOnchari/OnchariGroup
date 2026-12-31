@@ -95,6 +95,17 @@ document.addEventListener('DOMContentLoaded', () => {
     status.classList.toggle('is-error', isError);
   };
 
+  const notifyCustomer = async (event, recordId, extra = {}) => {
+    const { error } = await supabase.functions.invoke('push-notifications', {
+      body: { action: 'notify', event, recordId, ...extra }
+    });
+    if (error) throw error;
+  };
+
+  const pushFailureMessage = (error) => error instanceof Error
+    ? ` The message or update was saved, but push delivery could not be confirmed: ${error.message}`
+    : ' The message or update was saved, but push delivery could not be confirmed.';
+
   const appendText = (parent, tag, className, text) => {
     const element = document.createElement(tag);
     if (className) element.className = className;
@@ -983,8 +994,15 @@ document.addEventListener('DOMContentLoaded', () => {
       setStatus(`Could not update booking: ${error.message}`, true);
       return;
     }
-    setStatus(`Booking marked ${status.replaceAll('_', ' ')}.`);
-    await loadBookings();
+    let pushWarning = '';
+    try {
+      await notifyCustomer('booking_status', activeBooking.id, { status });
+    } catch (pushError) {
+      pushWarning = pushFailureMessage(pushError);
+    }
+    const refreshError = await loadBookings();
+    const refreshWarning = refreshError ? ` The booking list could not be refreshed: ${refreshError}` : '';
+    setStatus(`Booking marked ${status.replaceAll('_', ' ')}.${pushWarning}${refreshWarning}`, Boolean(pushWarning || refreshError));
   };
 
   const renderApproval = () => {
@@ -1099,13 +1117,14 @@ document.addEventListener('DOMContentLoaded', () => {
       .order('created_at', { ascending: false });
     if (error) {
       setStatus(`Could not load bookings: ${error.message}`, true);
-      return;
+      return error.message;
     }
     bookingRows = data || [];
     if (activeBooking) activeBooking = bookingRows.find((item) => item.id === activeBooking.id) || null;
     renderBookingList();
     setStatus(`${bookingRows.length} booking${bookingRows.length === 1 ? '' : 's'} loaded.`);
     if (activeBooking) await selectBooking(activeBooking);
+    return null;
   };
 
   const renderMessages = async () => {
@@ -1159,7 +1178,13 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       const { error: updateError } = await supabase.from('documents').update({ file_path: path }).eq('id', receiptId);
       if (updateError) throw updateError;
-      return;
+      let pushWarning = '';
+      try {
+        await notifyCustomer('booking_status', activeBooking.id, { status: 'paid' });
+      } catch (pushError) {
+        pushWarning = pushFailureMessage(pushError);
+      }
+      return pushWarning;
     }
 
     const { error } = await supabase.from('documents').insert({
@@ -1178,7 +1203,15 @@ document.addEventListener('DOMContentLoaded', () => {
       throw error;
     }
     const nextStatus = type === 'estimate' ? 'quoted' : 'invoiced';
-    await supabase.from('bookings').update({ status: nextStatus }).eq('id', activeBooking.id);
+    const { error: statusError } = await supabase.from('bookings').update({ status: nextStatus }).eq('id', activeBooking.id);
+    if (statusError) throw statusError;
+    let pushWarning = '';
+    try {
+      await notifyCustomer('booking_status', activeBooking.id, { status: nextStatus });
+    } catch (pushError) {
+      pushWarning = pushFailureMessage(pushError);
+    }
+    return pushWarning;
   };
 
   const renderSession = async (currentSession) => {
@@ -1266,9 +1299,10 @@ document.addEventListener('DOMContentLoaded', () => {
     submit.disabled = true;
     setStatus(`Creating ${type} PDF…`);
     try {
-      await createDocument(type, amount, dueDate);
-      setStatus(`${type === 'estimate' ? 'Estimated quote' : 'Invoice'} issued and saved to the customer account.`);
-      await loadBookings();
+      const pushWarning = await createDocument(type, amount, dueDate);
+      const refreshError = await loadBookings();
+      const refreshWarning = refreshError ? ` The booking list could not be refreshed: ${refreshError}` : '';
+      setStatus(`${type === 'estimate' ? 'Estimated quote' : 'Invoice'} issued and saved to the customer account.${pushWarning}${refreshWarning}`, Boolean(pushWarning || refreshError));
     } catch (error) {
       setStatus(`Could not issue ${type}: ${error.message}`, true);
     } finally {
@@ -1296,9 +1330,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const paymentReference = document.getElementById('verified-payment-reference').value.trim();
     const paymentDate = document.getElementById('verified-payment-date').value;
     try {
-      await createDocument('receipt', invoice.amount, '', paymentReference, paymentDate);
-      setStatus('Payment recorded and receipt PDF saved to the customer account.');
-      await loadBookings();
+      const pushWarning = await createDocument('receipt', invoice.amount, '', paymentReference, paymentDate);
+      const refreshError = await loadBookings();
+      const refreshWarning = refreshError ? ` The booking list could not be refreshed: ${refreshError}` : '';
+      setStatus(`Payment recorded and receipt PDF saved to the customer account.${pushWarning}${refreshWarning}`, Boolean(pushWarning || refreshError));
     } catch (error) {
       setStatus(`Could not record payment: ${error.message}`, true);
     } finally {
@@ -1346,16 +1381,23 @@ document.addEventListener('DOMContentLoaded', () => {
     event.preventDefault();
     const body = document.getElementById('admin-message').value.trim();
     if (!body || !activeBooking || !session) return;
-    const { error } = await supabase.from('booking_messages').insert({
+    const { data, error } = await supabase.from('booking_messages').insert({
       booking_id: activeBooking.id,
       owner_id: activeBooking.owner_id,
       sender_id: session.user.id,
       sender_role: 'staff',
       body
-    });
+    }).select('id').single();
     if (error) setStatus(`Could not send reply: ${error.message}`, true);
     else {
       document.getElementById('admin-message').value = '';
+      let pushWarning = '';
+      try {
+        await notifyCustomer('booking_reply', data.id);
+      } catch (pushError) {
+        pushWarning = pushFailureMessage(pushError);
+      }
+      if (pushWarning) setStatus(`Reply sent.${pushWarning}`, true);
       await renderMessages();
     }
   });
@@ -1979,12 +2021,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const submitButton = memberMessageForm.querySelector('button[type="submit"]');
     submitButton.disabled = true;
     setMemberStatus(`Sending a message to ${getMemberName(member)}…`);
-    const { error } = await supabase.from('contact_messages').insert({
+    const { data, error } = await supabase.from('contact_messages').insert({
       user_id: member.member_id,
       sender_id: session.user.id,
       sender_role: 'staff',
       body
-    });
+    }).select('id').single();
     submitButton.disabled = false;
     if (error) {
       setMemberStatus(`Could not send message: ${error.message}`, true);
@@ -1992,9 +2034,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     memberMessageInput.value = '';
+    let pushWarning = '';
+    try {
+      await notifyCustomer('contact_reply', data.id);
+    } catch (pushError) {
+      pushWarning = pushFailureMessage(pushError);
+    }
     await loadContactInbox(member.member_id);
     showPanel('contact');
-    setContactStatus(`Message sent to ${getMemberName(member)} in their Contact inbox.`);
+    setContactStatus(`Message sent to ${getMemberName(member)} in their Contact inbox.${pushWarning}`, Boolean(pushWarning));
   });
 
   contactReplyForm.addEventListener('submit', async (event) => {
@@ -2004,19 +2052,25 @@ document.addEventListener('DOMContentLoaded', () => {
     const submitButton = contactReplyForm.querySelector('button[type="submit"]');
     submitButton.disabled = true;
     setContactStatus('Sending reply…');
-    const { error } = await supabase.from('contact_messages').insert({
+    const { data, error } = await supabase.from('contact_messages').insert({
       user_id: activeContactUserId,
       sender_id: session.user.id,
       sender_role: 'staff',
       body
-    });
+    }).select('id').single();
     submitButton.disabled = false;
     if (error) {
       setContactStatus(`Could not send reply: ${error.message}`, true);
       return;
     }
     contactReplyInput.value = '';
-    setContactStatus('Reply sent.');
+    let pushWarning = '';
+    try {
+      await notifyCustomer('contact_reply', data.id);
+    } catch (pushError) {
+      pushWarning = pushFailureMessage(pushError);
+    }
+    setContactStatus(`Reply sent.${pushWarning}`, Boolean(pushWarning));
     await loadContactInbox(activeContactUserId);
   });
   document.getElementById('refresh-contact-inbox').addEventListener('click', () => loadContactInbox(activeContactUserId));

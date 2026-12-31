@@ -52,3 +52,9 @@ The website chatbot introduces itself as **M100, the chatbot assistant for Oncha
 The staff console's **Members** tab uses `supabase/migrations/20261225000001_staff_member_directory.sql` to list registered customer accounts. Its database function returns only member contact details to staff accounts; staff can email, call, open WhatsApp, or send an in-app message that appears in the member's Contact inbox. Use **Contact inbox** and **Assistant chats** to follow up with people who have contacted the site without creating an account.
 
 The website does not process payments or verify a payment reference by itself. A live payment gateway/webhook and production OAuth/SMS credentials must be configured separately before automated payment confirmation is possible.
+
+## Optional web push notifications
+
+Apply `20261231150000_web_push_notifications.sql` after the presence migration. Deploy `push-notifications` with `supabase functions deploy push-notifications` and set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` as Supabase function secrets. Generate a matching VAPID key pair with a trusted Web Push key generator or `npx web-push generate-vapid-keys`; keep the private key only in Supabase secrets and never commit it. The public key is returned by the Edge Function to the signed-in account page.
+
+Customers can enable notifications from their account page. The browser asks for permission only after that explicit action; websites and operating systems do not permit silently granting notification access. Push is sent for staff contact/project replies and booking status updates. Delivery requires a supported browser/device, HTTPS, the database migration, the deployed function, and configured matching VAPID secrets.

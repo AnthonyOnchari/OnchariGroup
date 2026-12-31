@@ -5428,6 +5428,35 @@ body[data-page="account"] .site-header .nav-actions > .user-chip {
   font-weight: 700;
 }
 
+.account-push-settings {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 22px;
+  border: 1px solid #dfe8df;
+  border-radius: 14px;
+  background: #f8fbf8;
+}
+
+.account-push-settings h2 {
+  margin: 0 0 4px;
+  color: #203a31;
+  font-size: 0.98rem;
+}
+
+.account-push-settings p {
+  margin: 0;
+  color: #68756d;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.account-push-settings .form-message {
+  min-height: 0;
+  margin-top: 6px;
+}
+
 .account-page .account-workspace-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
@@ -6090,6 +6119,12 @@ body[data-page="account"] .site-header .nav-actions > .user-chip {
   .account-page .account-help-card {
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
+  }
+
+  .account-push-settings {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 14px;
   }
 
   .account-help-actions {
@@ -8798,6 +8833,7 @@ body.christmas-gift-view .christmas-footer {
     grid-template-areas:
       "status status"
       "toolbar toolbar"
+      "notifications notifications"
       "profile resources"
       "profile projects"
       "profile help";
@@ -8812,6 +8848,10 @@ body.christmas-gift-view .christmas-footer {
 
   .account-page #account-dashboard > .account-toolbar-slot {
     grid-area: toolbar;
+  }
+
+  .account-page #account-push-settings {
+    grid-area: notifications;
   }
 
   .account-page #profile-summary,

@@ -9,6 +9,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const dashboard = document.getElementById('account-dashboard');
   const authStatus = document.getElementById('account-auth-status');
   const dashboardStatus = document.getElementById('account-dashboard-status');
+  const pushToggle = document.getElementById('account-push-toggle');
+  const pushStatus = document.getElementById('account-push-status');
   const profilePhoneInput = document.getElementById('profile-phone');
   const phoneSetupRequested = window.location.hash === '#profile-card';
   let phoneSetupFocusPending = phoneSetupRequested;
@@ -24,6 +26,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const headerActions = siteHeader.querySelector('.nav-actions');
   const mobileToggle = headerActions.querySelector('.mobile-toggle');
   let session = null;
+  let pushEnabled = false;
+  let pushPublicKey = '';
   let activeBooking = null;
   let messageChannel = null;
   let toolbarDocked = false;
@@ -57,6 +61,109 @@ document.addEventListener('DOMContentLoaded', () => {
     element.textContent = message;
     element.classList.toggle('is-error', isError);
   };
+
+  const base64UrlToBytes = (value) => {
+    const padding = '='.repeat((4 - value.length % 4) % 4);
+    const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/');
+    return Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+  };
+
+  const refreshPushSettings = async () => {
+    const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    pushToggle.hidden = !supported;
+    if (!supported || !session?.user) return;
+    pushToggle.disabled = true;
+    const [{ data, error }, { data: config, error: configError }] = await Promise.all([
+      supabase.from('push_subscriptions').select('endpoint').eq('user_id', session.user.id),
+      supabase.functions.invoke('push-notifications', { body: { action: 'config' } })
+    ]);
+    if (error) {
+      setStatus(pushStatus, `Could not load notification settings: ${error.message}`, true);
+      return;
+    }
+    if (configError || typeof config?.publicKey !== 'string' || !config.publicKey) {
+      pushPublicKey = '';
+      setStatus(pushStatus, configError?.message || 'Push notifications are not configured on the server yet.', true);
+      return;
+    }
+    pushPublicKey = config.publicKey;
+    try {
+      const registration = await navigator.serviceWorker.getRegistration('/');
+      const subscription = registration ? await registration.pushManager.getSubscription() : null;
+      pushEnabled = Boolean(subscription && data?.some((item) => item.endpoint === subscription.endpoint));
+    } catch (error) {
+      setStatus(pushStatus, error instanceof Error ? error.message : 'Could not check this device’s notification status.', true);
+      return;
+    }
+    pushToggle.disabled = false;
+    pushToggle.textContent = pushEnabled ? 'Turn off notifications' : 'Enable notifications';
+    setStatus(pushStatus, pushEnabled
+      ? 'Notifications are enabled for this account on this device.'
+      : 'Notifications are off. Enabling them will ask your browser for permission.');
+  };
+
+  pushToggle.addEventListener('click', async () => {
+    if (!session?.user) return;
+    pushToggle.disabled = true;
+    try {
+      if (!pushEnabled) {
+        if (!pushPublicKey) throw new Error('Push notifications are not configured on the server yet.');
+        if (Notification.permission === 'denied') {
+          throw new Error('Notifications are blocked by your browser. Change this site’s notification permission in your browser settings first.');
+        }
+        const permission = Notification.permission === 'granted'
+          ? 'granted'
+          : await Notification.requestPermission();
+        if (permission !== 'granted') throw new Error('Notification permission was not granted.');
+      }
+
+      const registration = await navigator.serviceWorker.getRegistration('/');
+      const existingSubscription = registration ? await registration.pushManager.getSubscription() : null;
+      if (pushEnabled) {
+        const endpoint = existingSubscription?.endpoint;
+        if (!endpoint) throw new Error('This device subscription is missing. Refresh the page and try again.');
+        const { error } = await supabase
+          .from('push_subscriptions')
+          .delete()
+          .eq('user_id', session.user.id)
+          .eq('endpoint', endpoint);
+        if (error) throw error;
+        pushEnabled = false;
+        pushToggle.textContent = 'Enable notifications';
+        await existingSubscription.unsubscribe();
+        setStatus(pushStatus, 'Notifications are off on this device.');
+        return;
+      }
+
+      const serviceWorker = registration || await navigator.serviceWorker.register('/sw.js');
+      const subscription = existingSubscription || await serviceWorker.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: base64UrlToBytes(pushPublicKey)
+      });
+      const json = subscription.toJSON();
+      if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
+        throw new Error('The browser returned an incomplete notification subscription.');
+      }
+      const { error } = await supabase.from('push_subscriptions').upsert({
+        user_id: session.user.id,
+        endpoint: json.endpoint,
+        p256dh: json.keys.p256dh,
+        auth: json.keys.auth,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'endpoint' });
+      if (error) {
+        await subscription.unsubscribe();
+        throw error;
+      }
+      pushEnabled = true;
+      pushToggle.textContent = 'Turn off notifications';
+      setStatus(pushStatus, 'Notifications enabled on this device.');
+    } catch (error) {
+      setStatus(pushStatus, error instanceof Error ? error.message : 'Could not update notification settings.', true);
+    } finally {
+      pushToggle.disabled = false;
+    }
+  });
 
   const addText = (parent, tag, className, text) => {
     const element = document.createElement(tag);
@@ -403,6 +510,10 @@ document.addEventListener('DOMContentLoaded', () => {
     dashboard.hidden = true;
     if (!signedIn) {
       accountLoading.hidden = true;
+      pushToggle.hidden = true;
+      pushEnabled = false;
+      pushPublicKey = '';
+      setStatus(pushStatus, '');
       if (messageChannel) await supabase.removeChannel(messageChannel);
       messageChannel = null;
       return;
@@ -422,6 +533,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (run !== renderRun) return;
       accountLoading.hidden = true;
       dashboard.hidden = false;
+      await refreshPushSettings();
+      if (run !== renderRun) return;
       setStatus(dashboardStatus, `Could not load your account profile: ${profileError.message}`, true);
       return;
     }
