@@ -3577,7 +3577,7 @@ body[data-page="about"] .about-intro-copy,
 body[data-page="about"] .about-proof,
 body[data-page="about"] .about-capabilities,
 body[data-page="about"] .about-terms-callout { text-align: left; }
-.about-intro { padding: 0; background: #fff; }
+.about-intro { overflow-x: clip; padding: 0; background: #fff; }
 .about-intro-grid { position: relative; display: block; }
 .about-intro-copy { position: absolute; right: 0; bottom: 32px; left: 0; z-index: 3; padding: 0; color: #fff; }
 .about-intro-copy .kicker { color: #fff; }

@@ -290,6 +290,8 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     const service = services[new URLSearchParams(window.location.search).get('service')] || services.website;
     document.title = `${service.label} | Onchari Group`;
+    const servicePageTitle = document.getElementById('service-page-title');
+    if (servicePageTitle) servicePageTitle.textContent = service.label;
   }
 
   document.querySelectorAll('.crew-gallery-track img').forEach((image) => {
