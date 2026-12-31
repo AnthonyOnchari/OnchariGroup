@@ -9417,6 +9417,10 @@ body[data-page="admin"] #admin-contact-status.is-error {
   body[data-page="admin"] .console-page {
     margin-left: 0;
   }
+
+  body[data-page="admin"] .admin-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 640px) {
@@ -9456,6 +9460,10 @@ body[data-page="admin"] #admin-contact-status.is-error {
   body[data-page="admin"] .admin-stats .admin-stat {
     min-height: 92px;
     padding: 14px;
+  }
+
+  body[data-page="admin"] .admin-stats .admin-stat:last-child {
+    grid-column: span 2;
   }
 
   body[data-page="admin"] .admin-grid,
